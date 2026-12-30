@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.env*
+*.log
+api/assets/pieces/chesscom-neo
+web/public/engine
+.superpowers/
+!.env.example

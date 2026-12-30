@@ -1,0 +1,15 @@
+# Friends and online games rules
+
+- **What it is.** Friends you add by link, live games against them on their own device, and a leaderboard. API: `api/src/friends/` (`friends.ts`, `games.ts`, two controllers), tables `friendship` and `game`, column `user.friend_code`. Web: `lib/useFriends.ts`, `components/Friends.tsx`, `AddFriend.tsx`, `OnlineGame.tsx`, pages `/friends`, `/friends/add/[code]`, `/game/[id]`.
+- **Accounts only.** Every `/api/friends` and `/api/games` route calls `requireUser()` and answers 401 when signed out; the pages then show a sign-in card with `next=` back to the same page. Online play needs both players to be signed in, because the game and its result are stored for both.
+- **Adding friends.** Each user gets an 8-character `friend_code` (`friendCode()`, made on first use). `POST /api/friends/add/:code` makes both people friends (`befriend()` stores both directions). Your own code → 400, unknown → 404. There is no search: nobody can be found without their link. Joining an online game also makes the two players friends.
+- **Names.** Other players see `displayName()`: the account name, or the part of the email before `@` when the name is empty (magic-link sign-ups). Never show full emails to other players.
+- **Games.** `POST /api/games?side=w|b|random&fen=&opponent=` creates a game (10-character id) from any legal FEN, so a read screenshot can be played online ("Online" in the game's Opponent row). `opponent` reserves the seat for one friend (only friends can be challenged); the challenge shows in their `/api/friends` `games` list.
+  - `POST /api/games/:id/join` takes the free seat (own game 400, reserved for someone else 403, already taken 409).
+  - `POST /api/games/:id/move/:uci` checks turn and legality with chess.js on the server; `POST /api/games/:id/resign`.
+  - Every write bumps `game.version` with a `WHERE version = $old` guard, so two quick writes can't both land.
+  - The server detects checkmate and draws and records the result for both players (`record()` in `progress.ts`): online results are trusted, unlike local games.
+- **Live updates by long polling.** `GET /api/games/:id?after=<version>` waits up to 25 s until the version changes (`waitForChange()`, in-memory waiters per process), then answers. `OnlineGame` keeps one such request open and stops when the game is over. It works through the Next.js `/api` rewrite with no WebSocket server. Ceiling: one API process; several need Postgres `LISTEN/NOTIFY`.
+- **Not built.** No clocks, draw offers, rematch button, online presence or push notifications. The Friends page re-reads challenges every 15 s while open.
+- **Leaderboard.** `listFriends()` returns each friend's streak and stats and your record against them (`record: { wins, losses, draws }`, online games only), best streak first. You are shown in the list too.
+- **Tests.** `api/test/friends.test.mjs`: 401 when signed out, friend codes, a full game to checkmate with stats for both, resign, a full game refusing a third player, challenges, and long polling returning on a move.

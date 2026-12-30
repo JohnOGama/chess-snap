@@ -1,0 +1,62 @@
+'use client';
+
+import { cached } from './cache';
+import { localDay } from './progress';
+
+export interface Progress {
+  /** Days in a row with at least one finished game or puzzle (up to 3 days may be skipped). */
+  current: number;
+  best: number;
+  playedToday: boolean;
+  /** Days that can still be missed before the streak goes back to 0. */
+  skipsLeft: number;
+  /** Games finished and how many ended in your checkmate. */
+  games: number;
+  mates: number;
+  /** Puzzles finished and how many were solved without a mistake. */
+  puzzles: number;
+  solved: number;
+}
+
+const getJson = <T,>(url: string) => async (): Promise<T | null> => {
+  const r = await fetch(url);
+  return r.ok ? r.json() : null;
+};
+
+// The day is read at fetch time, so a tab left open past midnight asks about the new day.
+const progressCache = cached<Progress>('streak', () => getJson<Progress>(`/api/streak?day=${localDay()}`)());
+const puzzlesCache = cached<{ solved: string[] }>('puzzles', getJson<{ solved: string[] }>('/api/puzzles'));
+
+/** Streak and stats. */
+export const useProgress = () => progressCache.use();
+/** Re-reads the streak (after an online game the server counted) and returns it. */
+export async function refreshProgress() {
+  await progressCache.refresh();
+  return progressCache.get();
+}
+/** Ids of puzzles you have finished. */
+export const useSolved = () => puzzlesCache.use()?.solved ?? null;
+
+/**
+ * Records a finished game or puzzle once (stats, and today for the day streak). Returns the milestone reached (10, 20, …) or null.
+ * A failed request changes nothing on screen: the streak is display only, the API keeps the count.
+ */
+export async function recordResult(result: 'win' | 'loss' | 'draw', kind: 'game' | 'puzzle'): Promise<number | null> {
+  const r = await fetch(`/api/streak/${result}?kind=${kind}&day=${localDay()}`, { method: 'POST' }).catch(() => null);
+  const body = r?.ok ? await r.json() : null;
+  progressCache.refresh();
+  return body?.milestone ?? null;
+}
+
+export async function markSolved(id: string) {
+  const current = puzzlesCache.get()?.solved ?? [];
+  if (!current.includes(id)) puzzlesCache.set({ solved: [...current, id] }); // optimistic
+  await fetch(`/api/puzzles/${id}/solved`, { method: 'POST' }).catch(() => null);
+}
+
+/** Counts one puzzle toward today's limit. Returns the 402 body when the limit is reached. */
+export async function startPuzzle(): Promise<{ limit: number; resetsAt: string } | null> {
+  const r = await fetch('/api/puzzles/start', { method: 'POST' }).catch(() => null);
+  if (r?.status === 402) return r.json();
+  return null;
+}

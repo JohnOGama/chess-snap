@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { FriendsController } from './friends/friends.controller.js';
+import { GamesController } from './friends/games.controller.js';
+import { MeController } from './account/me.controller.js';
+import { PuzzlesController, StreakController } from './progress/progress.controller.js';
+import { RecognizeController } from './recognize/recognize.controller.js';
+import { RecognizeService } from './recognize/recognize.service.js';
+import { UsageService } from './usage/usage.service.js';
+
+@Module({
+  controllers: [RecognizeController, MeController, StreakController, PuzzlesController, FriendsController, GamesController],
+  providers: [RecognizeService, UsageService],
+})
+export class AppModule {}

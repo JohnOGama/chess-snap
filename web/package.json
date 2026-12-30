@@ -1,0 +1,27 @@
+{
+  "name": "web",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/copy-engine.mjs",
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "test": "node --experimental-strip-types --no-warnings lib/puzzles.check.mjs && node --experimental-strip-types --no-warnings lib/progress.check.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@polar-sh/better-auth": "^3.0.3",
+    "better-auth": "^1.7.32",
+    "chess.js": "^1.4.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-chessboard": "^5.12.4",
+    "react-dom": "^19.3.1",
+    "stockfish": "^19.0.2"
+  }
+}

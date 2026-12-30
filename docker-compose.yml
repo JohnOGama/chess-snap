@@ -1,0 +1,13 @@
+# Local Postgres, an alternative to Neon. Start: npm run db:up  Stop: npm run db:down
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: chess
+      POSTGRES_DB: chess_snap
+    ports:
+      - "5432:5432"
+    volumes:
+      - chess-snap-db:/var/lib/postgresql/data
+volumes:
+  chess-snap-db:

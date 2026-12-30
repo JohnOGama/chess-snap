@@ -1,0 +1,18 @@
+# Used by BuildKit for api/Dockerfile (the build context is the repo root).
+# Only what the API image needs gets in.
+*
+!package.json
+!package-lock.json
+!web/package.json
+!api
+
+api/node_modules
+api/dist
+api/server
+api/test
+
+# Secrets live on the server as .env.<env>, never in the image.
+**/.env*
+
+# chess.com's art is never shipped.
+api/assets/pieces/chesscom-neo

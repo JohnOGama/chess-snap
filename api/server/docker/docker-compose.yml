@@ -1,0 +1,24 @@
+name: chess-snap-backend
+
+# One container per environment, same image. Ports bind to 127.0.0.1 so only
+# nginx on the host can reach them. IMAGE_TAG is passed in by deploy-docker.sh.
+services:
+  chess-snap-backend-production:
+    image: johnogama19/chess-snap-backend:${IMAGE_TAG}
+    container_name: chess-snap-backend-production
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3001:3001"
+    env_file:
+      - .env.production
+
+  chess-snap-backend-staging:
+    image: johnogama19/chess-snap-backend:${IMAGE_TAG}
+    container_name: chess-snap-backend-staging
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3002:3001"
+    env_file:
+      - .env.staging
