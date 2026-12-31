@@ -29,6 +29,10 @@ const getJson = <T,>(url: string) => async (): Promise<T | null> => {
 const progressCache = cached<Progress>('streak', () => getJson<Progress>(`/api/streak?day=${localDay()}`)());
 const puzzlesCache = cached<{ solved: string[] }>('puzzles', getJson<{ solved: string[] }>('/api/puzzles'));
 
+const statsCache = cached<{ screenshots: number }>('stats', getJson<{ screenshots: number }>('/api/stats'));
+/** Site totals for the home page: screenshots read by everyone. */
+export const useStats = () => statsCache.use();
+
 /** Streak and stats. */
 export const useProgress = () => progressCache.use();
 /** Re-reads the streak (after an online game the server counted) and returns it. */

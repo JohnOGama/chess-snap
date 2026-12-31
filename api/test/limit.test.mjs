@@ -61,3 +61,12 @@ test('a request with no image does not use a read', async () => {
   assert.equal(r.status, 400);
   assert.equal((await v.me()).usage.screenshot, 0);
 });
+
+test('/api/stats counts every screenshot read, and only successful ones', async () => {
+  const total = async () => (await (await api.get('/api/stats')).json()).screenshots;
+  const before = await total();
+  const v = visitor();
+  assert.equal((await v.upload(sample)).status, 201);
+  assert.equal((await v.upload(blank)).status, 422);
+  assert.equal(await total(), before + 1);
+});
