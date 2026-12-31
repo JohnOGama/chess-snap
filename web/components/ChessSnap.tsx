@@ -15,6 +15,7 @@ import HowItWorks from './HowItWorks';
 import '../app/landing.css';
 import SoundToggle from './SoundToggle';
 import { SITE } from '../lib/site';
+import { useStats } from '../lib/useProgress';
 import LimitCard from './LimitCard';
 import Uploader from './Uploader';
 
@@ -28,6 +29,7 @@ export default function ChessSnap() {
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const { me, refresh } = useMe();
+  const stats = useStats();
 
   const read = useCallback(async (file: Blob, keepPreview = false) => {
     setBusy(true);
@@ -160,6 +162,12 @@ export default function ChessSnap() {
             <button className="pill light" disabled={busy} onClick={playComputer}>Play the computer</button>
             <Link href="/puzzles" className="pill light">Play puzzles</Link>
           </div>
+          {/* Shown from 100 on: a small number would hurt more than help. */}
+          {stats && stats.screenshots >= 100 && (
+            <p className="home-count">
+              <b>{stats.screenshots.toLocaleString('en-US')}</b> screenshots snapped so far
+            </p>
+          )}
           {me && !me.user && (
             <p className="home-save">
               No account needed. Sign in if you want to save your progress. <Link href="/signin?next=/">Sign in</Link>

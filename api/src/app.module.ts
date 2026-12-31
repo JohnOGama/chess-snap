@@ -6,10 +6,11 @@ import { MeController } from './account/me.controller.js';
 import { PuzzlesController, StreakController } from './progress/progress.controller.js';
 import { RecognizeController } from './recognize/recognize.controller.js';
 import { RecognizeService } from './recognize/recognize.service.js';
+import { StatsController } from './usage/stats.controller.js';
 import { UsageService } from './usage/usage.service.js';
 
 @Module({
-  controllers: [RecognizeController, MeController, StreakController, PuzzlesController, FriendsController, GamesController, HistoryController],
+  controllers: [RecognizeController, MeController, StreakController, PuzzlesController, FriendsController, GamesController, HistoryController, StatsController],
   providers: [RecognizeService, UsageService],
 })
 export class AppModule {}

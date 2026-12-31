@@ -277,6 +277,9 @@ button.wide { align-self: stretch; }
 .home .actions input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .home .pill.dark .chip { background: color-mix(in srgb, var(--on-ink) 16%, transparent); }
 .home .actions button.pill.light:hover:not(:disabled) { background: var(--soft-hover); }
+.home-count { margin-top: 18px; margin-bottom: 0; color: var(--grey); font-size: 14px; }
+.home-count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-count + .home-save { margin-top: 6px; }
 .home-save { margin-top: 18px; margin-bottom: 0; color: var(--grey); font-size: 14px; }
 .home-save a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
 .home-foot p { margin: 0; }
