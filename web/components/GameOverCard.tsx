@@ -13,14 +13,8 @@ export interface GameReport {
   total: number;
 }
 
-/** The three ratings with the most moves (both sides together); ties keep the QUALITY order. */
-function top3(report: GameReport): Quality[] {
-  const n = (q: Quality) => report.w.counts[q] + report.b.counts[q];
-  return (Object.keys(QUALITY) as Quality[])
-    .filter((q) => n(q) > 0)
-    .sort((a, b) => n(b) - n(a))
-    .slice(0, 3);
-}
+/** The report's rows: the top three ratings, always shown and in this order (a zero is greyed). */
+const SHOWN: Quality[] = ['brilliant', 'great', 'best'];
 
 /**
  * Shown over the board when a game ends: who won and how, then the game report (accuracy and how many
@@ -30,12 +24,15 @@ function top3(report: GameReport): Quality[] {
 export default function GameOverCard({
   end,
   you,
+  them = 'Computer',
   report,
   onClose,
   onAgain,
 }: {
   end: Outcome;
   you: Color | null;
+  /** The other player's name in the report, when one side is yours. */
+  them?: string;
   report?: GameReport;
   onClose: () => void;
   onAgain?: () => void;
@@ -47,10 +44,10 @@ export default function GameOverCard({
   // Your king (toppled when you lose), or the winning king when no side is yours.
   const piece = end.winner === null ? 'wK' : `${you ?? end.winner}K`;
 
-  // Your column first against the computer; otherwise White, then Black.
+  // Your column first; otherwise White, then Black.
   const left: Color = you ?? 'w';
   const right: Color = left === 'w' ? 'b' : 'w';
-  const name = (c: Color) => (you === null ? side(c) : c === you ? 'You' : 'Computer');
+  const name = (c: Color) => (you === null ? side(c) : c === you ? 'You' : them);
   const done = report && report.rated >= report.total;
 
   return (
@@ -90,7 +87,7 @@ export default function GameOverCard({
               </div>
             )}
             <ul className="report-rows">
-              {top3(report).map((q) => (
+              {SHOWN.map((q) => (
                 <li key={q} style={{ color: QUALITY[q].color }}>
                   <span className="report-label">
                     <QualityIcon quality={q} size={18} />

@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test';
 import { boot } from './helpers.mjs';
 
 const { pool } = await import('../dist/db.js');
-const { setProUntil } = await import('../dist/account/pro.js');
+const { setProUntil, testMode } = await import('../dist/account/pro.js');
 
 let api;
 before(async () => (api = await boot()));
@@ -25,6 +25,14 @@ test('first /api/me sets a signed cs_anon cookie and reports free usage', async 
   assert.deepEqual(body.limits, { screenshot: 3, analysis: 1, challenge: 5, puzzle: 5 });
   assert.deepEqual(body.usage, { screenshot: 0, analysis: 0, challenge: 0, puzzle: 0 });
   assert.match(body.resetsAt, /T00:00:00\.000Z$/);
+});
+
+test('/api/me says test mode only while Polar is set up in sandbox', async () => {
+  // Tests have no Polar token: no checkout, so no test card to show.
+  assert.equal((await (await api.get('/api/me')).json()).testMode, false);
+  assert.equal(testMode({ POLAR_ACCESS_TOKEN: 't' }), true);
+  assert.equal(testMode({ POLAR_ACCESS_TOKEN: 't', POLAR_SERVER: 'production' }), false);
+  assert.equal(testMode({}), false);
 });
 
 test('a valid cs_anon is kept', async () => {

@@ -83,7 +83,7 @@ export default function ChessSnap() {
   const onBack = playing ? () => setPlaying(null) : pieces || error || limit || image ? startOver : undefined;
 
   return (
-    <AppShell>
+    <AppShell banner>
       <div className="stage-top">
         {(onBack || !me?.user) && <BackButton onBack={onBack} />}
         {!pieces && me && !limit && <ReadsLeft me={me} />}

@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { LIMITS, UsageService, resetsAt } from '../usage/usage.service.js';
-import { claimSync, syncPro } from './pro.js';
+import { claimSync, syncPro, testMode } from './pro.js';
 import { resolveSubject } from './subject.js';
 
 @Controller('me')
@@ -23,6 +23,7 @@ export class MeController {
       usage: await this.usage.today(who.subject),
       limits: LIMITS,
       resetsAt: resetsAt(new Date()),
+      testMode: testMode(),
     };
   }
 }

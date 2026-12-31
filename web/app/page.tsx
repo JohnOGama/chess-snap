@@ -3,6 +3,7 @@ import AccountMenu from '../components/AccountMenu';
 import FooterLinks from '../components/FooterLinks';
 import HeroBoard from '../components/HeroBoard';
 import SoundToggle from '../components/SoundToggle';
+import TestModeBanner from '../components/TestModeBanner';
 import './landing.css';
 
 
@@ -24,7 +25,7 @@ function Mini({ size, pieces, dots = [], outline, className = '' }: { size: numb
 export default function Landing() {
   return (
     <div className="landing">
-
+      <TestModeBanner />
       <div className="column">
         <nav className="landing-nav">
           <Link href="/" className="brand">
@@ -128,7 +129,7 @@ export default function Landing() {
       <section className="column section">
         <div className="panel free">
           <p>
-            <b>Free to start.</b> 3 screenshots a day, unlimited with Pro for $4.99 a month. Editing and playing the computer are always free.
+            <b>Free to start.</b> 3 screenshots a day, unlimited with Pro for ₱319 a month. Editing and playing the computer are always free.
           </p>
           <span className="actions">
             <Link href="/play" className="pill dark">

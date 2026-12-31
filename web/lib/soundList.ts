@@ -1,4 +1,4 @@
-import { playMove, playWrong } from './sound';
+import { playBrilliant, playMove, playWrong } from './sound';
 
 const NONE = { check: false, mate: false };
 
@@ -13,5 +13,6 @@ export const SOUNDS = [
   { group: 'Events', name: 'Capture', what: 'Sharp knock, a slide off the board, then a firm tap', play: () => playMove({ piece: 'n', captured: 'p' }, NONE) },
   { group: 'Events', name: 'Check', what: 'Tap, then a high ping', play: () => playMove({ piece: 'q' }, { check: true, mate: false }) },
   { group: 'Events', name: 'Checkmate', what: 'Tap, then a rising four-note chime', play: () => playMove({ piece: 'r' }, { check: true, mate: true }) },
+  { group: 'Events', name: 'Brilliant', what: 'Quick upward sparkle, then a bright bell chord', play: () => playBrilliant() },
   { group: 'Events', name: 'Wrong', what: 'Low buzz', play: () => playWrong() },
 ];

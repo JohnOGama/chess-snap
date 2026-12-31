@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import PageNav from '../../components/PageNav';
+import TestModeBanner from '../../components/TestModeBanner';
 import { authClient } from '../../lib/auth-client';
 import { useMe } from '../../lib/useMe';
 
 const PLANS = {
-  monthly: { slug: 'pro-monthly', price: '$4.99', per: 'a month' },
-  yearly: { slug: 'pro-yearly', price: '$29.99', per: 'a year' },
+  monthly: { slug: 'pro-monthly', price: '₱319', per: 'a month' },
+  yearly: { slug: 'pro-yearly', price: '₱1,919', per: 'a year' },
 };
 
 export default function Pricing() {
@@ -29,6 +30,7 @@ export default function Pricing() {
 
   return (
     <main className="app">
+      <TestModeBanner />
       <PageNav />
       <h2 className="page-title">Pricing</h2>
       <div className="row period" role="group" aria-label="Billing period">
@@ -38,7 +40,7 @@ export default function Pricing() {
       <div className="plans">
         <section className="card-panel">
           <h3>Free</h3>
-          <p className="price">$0</p>
+          <p className="price">₱0</p>
           <ul>
             <li>3 screenshots a day</li>
             <li>Edit any position</li>
