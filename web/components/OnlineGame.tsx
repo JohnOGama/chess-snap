@@ -10,7 +10,9 @@ import { refreshFriends, shareLink } from '../lib/useFriends';
 import { useMarks } from '../lib/useMarks';
 import { refreshProgress } from '../lib/useProgress';
 import { kingStyles, outcome, type Outcome } from '../lib/kings';
+import Captured from './Captured';
 import GameOverCard from './GameOverCard';
+import { saveGame } from '../lib/history';
 import MilestoneCard from './MilestoneCard';
 import ToolIcon from './ToolIcon';
 
@@ -102,6 +104,16 @@ export default function OnlineGame({ id }: { id: string }) {
   // When the game ends, the server has counted it; show a milestone if this win reached one.
   useEffect(() => {
     if (g?.status !== 'over' || !g.you) return;
+    saveGame({
+      id: g.id,
+      kind: 'online',
+      fen: g.fen,
+      moves: g.moves,
+      you: g.you,
+      result: g.result === 'draw' ? 'draw' : g.result === g.you ? 'win' : 'loss',
+      reason: g.reason ?? 'checkmate',
+      against: (g.you === 'w' ? g.black : g.white)?.name ?? 'A friend',
+    });
     refreshFriends();
     refreshProgress().then((p) => {
       if (g.result === g.you && p && TIERS.some((t) => t.at === p.current)) setMilestone(p.current);
@@ -121,7 +133,7 @@ export default function OnlineGame({ id }: { id: string }) {
     return (
       <section className="card-panel shared-missing">
         <h2>{error}</h2>
-        <Link href="/friends" className="pill dark-solid">Go to friends</Link>
+        <Link href="/profile?tab=friends" className="pill dark-solid">Go to friends</Link>
       </section>
     );
   }
@@ -184,7 +196,7 @@ export default function OnlineGame({ id }: { id: string }) {
   return (
     <div className="layout">
       {/* Right-click marks squares, so the browser menu stays closed on the board. */}
-      <div className="board" onContextMenu={(e) => e.preventDefault()}>
+      <div className="board with-captures" onContextMenu={(e) => e.preventDefault()}>
         <Chessboard
           options={{
             id: `online-${id}`,
@@ -211,6 +223,7 @@ export default function OnlineGame({ id }: { id: string }) {
             },
           }}
         />
+        <Captured fen={chess.fen()} bottom={orientation === 'white' ? 'w' : 'b'} />
         {milestone && <MilestoneCard at={milestone} onClose={() => setMilestone(null)} />}
         {end && !milestone && !endClosed && <GameOverCard end={end} you={g.you ?? null} onClose={() => setEndClosed(true)} />}
       </div>
@@ -291,7 +304,7 @@ export default function OnlineGame({ id }: { id: string }) {
             <ToolIcon name="flip" />
             Flip board
           </button>
-          <Link href="/friends" className="button-link">
+          <Link href="/profile?tab=friends" className="button-link">
             <ToolIcon name="friends" />
             Friends
           </Link>

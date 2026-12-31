@@ -104,3 +104,34 @@ test('waiting for a move returns as soon as the other player moves', async () =>
   assert.deepEqual(g.moves, ['e2e4']);
   assert.ok(Date.now() - started < 5000);
 });
+
+test('a new game link replaces your waiting one; challenges are one per friend', async () => {
+  const a = await player('a');
+  const b = await player('b');
+  await b.call('POST', `/api/friends/add/${(await a.json('GET', '/api/friends')).code}`);
+  const first = (await a.json('POST', '/api/games?side=w')).id;
+  const second = (await a.json('POST', '/api/games?side=b')).id;
+  const challenge = (await a.json('POST', `/api/games?side=w&opponent=${b.user.id}`)).id;
+  assert.deepEqual((await a.json('GET', '/api/friends')).games.map((g) => g.id).sort(), [second, challenge].sort());
+  assert.equal((await a.call('GET', `/api/games/${first}`)).status, 404);
+  const again = (await a.json('POST', `/api/games?side=w&opponent=${b.user.id}`)).id;
+  assert.deepEqual((await b.json('GET', '/api/friends')).games.map((g) => g.id), [again]);
+});
+
+test('a waiting game can be deleted by its creator or the invited friend, nobody else, and not once started', async () => {
+  const a = await player('a');
+  const b = await player('b');
+  const c = await player('c');
+  await b.call('POST', `/api/friends/add/${(await a.json('GET', '/api/friends')).code}`);
+  const link = (await a.json('POST', '/api/games?side=w')).id;
+  assert.equal((await c.call('DELETE', `/api/games/${link}`)).status, 403);
+  assert.equal((await a.call('DELETE', `/api/games/${link}`)).status, 200);
+  assert.equal((await a.call('GET', `/api/games/${link}`)).status, 404);
+  assert.equal((await a.call('DELETE', `/api/games/${link}`)).status, 404);
+  const challenge = (await a.json('POST', `/api/games?side=w&opponent=${b.user.id}`)).id;
+  assert.equal((await b.call('DELETE', `/api/games/${challenge}`)).status, 200); // declined
+  assert.deepEqual((await a.json('GET', '/api/friends')).games, []);
+  const played = (await a.json('POST', '/api/games?side=w')).id;
+  await c.call('POST', `/api/games/${played}/join`);
+  assert.equal((await a.call('DELETE', `/api/games/${played}`)).status, 409);
+});

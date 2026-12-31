@@ -36,7 +36,8 @@ const cookieOptions = {
 
 export interface Subject {
   subject: string;
-  user: { id: string; email: string; name: string } | null;
+  /** `joined` is when the account was made (ISO); `image` the Google picture, if any. */
+  user: { id: string; email: string; name: string; image: string | null; joined: string } | null;
   pro: boolean;
   proUntil: string | null;
   proRenews: boolean;
@@ -48,7 +49,7 @@ export async function resolveSubject(req: Request, res: Response): Promise<Subje
   const anon = readAnon(req);
 
   if (session) {
-    const { id, email, name } = session.user;
+    const { id, email, name, image, createdAt } = session.user;
     if (anon) {
       await usage.merge(`anon:${anon}`, `user:${id}`);
       await mergeProgress(`anon:${anon}`, `user:${id}`);
@@ -61,7 +62,7 @@ export async function resolveSubject(req: Request, res: Response): Promise<Subje
     const until = rows[0]?.pro_until ?? null;
     return {
       subject: `user:${id}`,
-      user: { id, email, name },
+      user: { id, email, name, image: image ?? null, joined: new Date(createdAt).toISOString() },
       pro: !!until && until > new Date(),
       proUntil: until?.toISOString() ?? null,
       proRenews: rows[0]?.pro_renews ?? false,

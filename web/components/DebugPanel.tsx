@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { SOUNDS } from '../lib/soundList';
 import { TIERS } from '../lib/progress';
+import { useUnlockAll } from '../lib/debug';
+import { QUALITY, type Quality } from '../lib/moveQuality';
+import QualityIcon from './QualityIcon';
 import Confetti from './Confetti';
 import MilestoneCard from './MilestoneCard';
 import SoundToggle from './SoundToggle';
@@ -13,6 +16,7 @@ export default function DebugPanel() {
   const [last, setLast] = useState<string | null>(null);
   const [blasts, setBlasts] = useState(0);
   const [badge, setBadge] = useState<number | null>(null);
+  const [allOpen, setAllOpen] = useUnlockAll();
 
   const play = (name: string, run: () => void) => {
     run();
@@ -74,6 +78,15 @@ export default function DebugPanel() {
                 Confetti
               </button>
             </div>
+            <span className="dp-label">Puzzles</span>
+            <button
+              className="dp-wide"
+              title="Open every puzzle level, to see each level's scene (this browser only)"
+              aria-pressed={allOpen}
+              onClick={() => setAllOpen(!allOpen)}
+            >
+              {allOpen ? 'All levels unlocked' : 'Unlock all levels'}
+            </button>
             <span className="dp-label">Streak badges</span>
             <div className="dp-grid">
               {TIERS.map((t) => (
@@ -82,6 +95,15 @@ export default function DebugPanel() {
                 </button>
               ))}
             </div>
+            <span className="dp-label">Move ratings</span>
+            <ul className="dp-ratings">
+              {(Object.keys(QUALITY) as Quality[]).map((q) => (
+                <li key={q} style={{ color: QUALITY[q].color }}>
+                  <QualityIcon quality={q} size={22} />
+                  {QUALITY[q].label}
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
       )}

@@ -47,9 +47,17 @@ export function visitor(api) {
     return r;
   };
   const cookie = () => [...jar].filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join('; ');
-  const call = async (method, path) =>
-    keep(await fetch(api.base + path, { method, headers: { cookie: cookie(), origin: 'http://localhost:3000' }, redirect: 'manual' }));
-  const json = async (method, path) => (await call(method, path)).json();
+  /** `body` is sent as JSON. */
+  const call = async (method, path, body) =>
+    keep(
+      await fetch(api.base + path, {
+        method,
+        headers: { cookie: cookie(), origin: 'http://localhost:3000', ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: 'manual',
+      }),
+    );
+  const json = async (method, path, body) => (await call(method, path, body)).json();
   /** Signs this browser in with a fresh magic link. */
   const signIn = async (email) => {
     const link = new URL(await api.magicLink(email));

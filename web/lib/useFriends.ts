@@ -53,6 +53,14 @@ export async function newGame(opts: { side?: 'w' | 'b'; fen?: string; opponent?:
   return (await r.json()).id;
 }
 
+/** Cancels a game nobody joined, or declines a challenge. The row goes at once; the list then re-reads. */
+export async function deleteGame(id: string) {
+  const now = friendsCache.get();
+  if (now) friendsCache.set({ ...now, games: now.games.filter((g) => g.id !== id) });
+  await fetch(`/api/games/${id}`, { method: 'DELETE' }).catch(() => {});
+  await friendsCache.refresh();
+}
+
 /** Shares a link with the system sheet when there is one, else copies it. Returns true when copied. */
 export async function shareLink(url: string, title: string): Promise<boolean> {
   if (navigator.share) {

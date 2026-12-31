@@ -6,6 +6,7 @@ import { Chessboard, type Arrow } from 'react-chessboard';
 import { checkAnswer, type Puzzle } from '../lib/puzzleLevels';
 import { useMarks } from '../lib/useMarks';
 import { playMove, playWrong } from '../lib/sound';
+import { saveGame, uciOf } from '../lib/history';
 import { markSolved, recordResult } from '../lib/useProgress';
 import Confetti from './Confetti';
 import { kingStyles } from '../lib/kings';
@@ -101,6 +102,16 @@ export default function PuzzleBoard({
     } else if (step + 1 >= moves.length || game.isCheckmate()) {
       setState('solved');
       markSolved(puzzle.id);
+      saveGame({
+        id: `${puzzle.id}-${Date.now()}`,
+        kind: 'puzzle',
+        fen: puzzle.fen,
+        moves: game.history({ verbose: true }).map(uciOf),
+        you: side,
+        result: missed.current ? 'loss' : 'win',
+        reason: missed.current ? 'solved with a miss' : 'solved',
+        against: `Puzzle ${puzzle.rating}`,
+      });
       if (!missed.current) recordResult('win', 'puzzle').then(setMilestone);
     } else {
       setState('reply');

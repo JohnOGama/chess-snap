@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppShell from '../../components/AppShell';
-import FooterLinks from '../../components/FooterLinks';
 import Game from '../../components/Game';
 import { sharedFen } from '../../lib/progress';
 
@@ -21,9 +20,6 @@ export default async function SharedPage({ searchParams }: { searchParams: Promi
           <Link href="/play" className="pill dark-solid">Open the board</Link>
         </section>
       )}
-      <footer className="app-foot">
-        Computer moves by Stockfish (GPLv3). <FooterLinks />
-      </footer>
     </AppShell>
   );
 }

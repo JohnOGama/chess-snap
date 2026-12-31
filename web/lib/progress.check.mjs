@@ -58,3 +58,37 @@ assert.match(streakNote(null), /Finish a game or puzzle to start/);
 assert.match(streakNote({ current: 4, best: 6, playedToday: true, skipsLeft: 3 }), /^4 days in a row\. Today counts/);
 assert.match(streakNote({ current: 1, best: 1, playedToday: false, skipsLeft: 1 }), /1 day in a row\. Play today to keep it: 1 skip left/);
 console.log('day streak checks passed');
+
+// Captured pieces come from what is missing on the board; promotions never count as missing.
+const { material } = await import('./material.ts');
+assert.deepEqual(material('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'), { w: [], b: [], lead: 0 });
+assert.deepEqual(material('rnbqkb1r/pppppppp/8/8/8/8/1PPPPPPP/RNBQKBNR w KQkq - 0 1'), { w: ['n'], b: ['p'], lead: 2 });
+assert.deepEqual(material('4k3/8/8/8/8/8/8/QQ2K3 w - - 0 1').b, ['p', 'p', 'p', 'p', 'p', 'p', 'p', 'p', 'n', 'n', 'b', 'b', 'r', 'r']);
+console.log('captured pieces checks passed');
+
+// Move quality: rated from the evaluation before (mover to move) and after (opponent to move).
+const { classify, winChance } = await import('./moveQuality.ts');
+const quiet = { piece: 'p', hanging: false };
+assert.equal(winChance(0), 50);
+assert.equal(classify({ best: 'e2e4', top: 30, second: 20 }, { best: null, top: -30, second: null }, { ...quiet, uci: 'e2e4' }), 'best');
+assert.equal(classify({ best: 'e2e4', top: 30, second: 20 }, { best: null, top: -10, second: null }, { ...quiet, uci: 'd2d4' }), 'excellent');
+assert.equal(classify({ best: 'e2e4', top: 30, second: 20 }, { best: null, top: 900, second: null }, { ...quiet, uci: 'f2f3' }), 'blunder');
+assert.equal(classify({ best: 'e2e4', top: 30, second: 20 }, { best: null, top: 150, second: null }, { ...quiet, uci: 'f2f3' }), 'mistake');
+// The only good move is great; a sound sacrifice of a piece is brilliant.
+assert.equal(classify({ best: 'e2e4', top: 50, second: -400 }, { best: null, top: -50, second: null }, { ...quiet, uci: 'e2e4' }), 'great');
+assert.equal(classify({ best: 'c4f7', top: 120, second: 40 }, { best: null, top: -120, second: null }, { uci: 'c4f7', piece: 'b', captured: 'p', hanging: true }), 'brilliant');
+console.log('move quality checks passed');
+// Book early in a game from the start; Miss when the opponent's error is not punished.
+assert.equal(classify({ best: 'e2e4', top: 30, second: 20 }, { best: null, top: -25, second: null }, { ...quiet, uci: 'd2d4', book: true }), 'book');
+const { bookPositions, isBook } = await import('./openings.ts');
+assert.ok(bookPositions().size > 300, 'every opening line replays legally');
+assert.equal(isBook('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'), true);
+assert.equal(isBook('rnbqkbnr/pppppppp/8/8/8/7P/PPPPPPP1/RNBQKBNR b KQkq - 0 1'), false);
+assert.equal(classify({ best: 'd1h5', top: 600, second: 300 }, { best: null, top: -150, second: null }, { ...quiet, uci: 'a2a3', afterError: true }), 'miss');
+console.log('book and miss checks passed');
+// Accuracy: perfect moves score 100, big losses pull it down.
+const { accuracy } = await import('./moveQuality.ts');
+assert.equal(accuracy([]), null);
+assert.equal(accuracy([0, 0]), 100);
+assert.ok(accuracy([0, 40]) < 70 && accuracy([0, 40]) > 50);
+console.log('accuracy checks passed');

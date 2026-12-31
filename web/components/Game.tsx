@@ -3,14 +3,24 @@
 import { Chess, type Square } from 'chess.js';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { saveGame, uciOf } from '../lib/history';
 import { Chessboard, defaultPieces, type Arrow } from 'react-chessboard';
 import { bestMove, fromUci, LEVELS, type Level } from '../lib/engine';
 import { shareUrl } from '../lib/progress';
+import { useEvals } from '../lib/analysis';
+import { accuracy, classify, lossOf, QUALITY, type Quality, type SideReport } from '../lib/moveQuality';
+import { isBook } from '../lib/openings';
+import { useSettings } from '../lib/settings';
+import { useFloating } from '../lib/useFloating';
 import { useMarks } from '../lib/useMarks';
 import { playMove } from '../lib/sound';
 import { newGame } from '../lib/useFriends';
 import { recordResult } from '../lib/useProgress';
 import { kingStyles, outcome } from '../lib/kings';
+import BoardSettings from './BoardSettings';
+import Captured from './Captured';
+import MoveBadge from './MoveBadge';
+import QualityIcon from './QualityIcon';
 import GameOverCard from './GameOverCard';
 import MilestoneCard from './MilestoneCard';
 import ToolIcon from './ToolIcon';
@@ -75,9 +85,23 @@ function status(game: Chess) {
   return `${side} to move${game.isCheck() ? ' (in check)' : ''}`;
 }
 
-export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void }) {
-  const game = useRef(new Chess(fen)).current;
+/** A finished game opened from History: its moves are replayed and it is not counted again. */
+export interface Review {
+  moves: string[];
+  you: 'w' | 'b';
+  vs: 'computer' | 'friend';
+}
+
+export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: () => void; review?: Review }) {
+  const [game] = useState(() => {
+    const chess = new Chess(fen);
+    for (const uci of review?.moves ?? []) chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    return chess;
+  });
   const marks = useMarks();
+  // The tools can be dragged off the panel and left anywhere on screen.
+  const tools = useFloating('game-tools');
+  const settings = useSettings();
   const router = useRouter();
   const [onlineError, setOnlineError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -87,17 +111,17 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
     to: Square;
   } | null>(null);
   // Against the computer by default; you take the side that is to move in the screenshot.
-  const [vs, setVs] = useState<'computer' | 'friend'>('computer');
-  const [you, setYou] = useState<'w' | 'b'>(() => game.turn());
+  const [vs, setVs] = useState<'computer' | 'friend'>(review?.vs ?? 'computer');
+  const [you, setYou] = useState<'w' | 'b'>(() => review?.you ?? game.turn());
   const [level, setLevel] = useState<Level>(LEVELS[3]);
   const [thinking, setThinking] = useState(false);
   const [hint, setHint] = useState<Arrow | null>(null);
-  const [orientation, setOrientation] = useState<'white' | 'black'>(() => (game.turn() === 'w' ? 'white' : 'black'));
+  const [orientation, setOrientation] = useState<'white' | 'black'>(() => ((review?.you ?? game.turn()) === 'w' ? 'white' : 'black'));
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [milestone, setMilestone] = useState<number | null>(null);
   // One result per game: set when it ends, cleared by Restart. Undo after the end does not record again.
-  const recorded = useRef(false);
+  const recorded = useRef(!!review);
   // A move queued while the computer thinks; played right after its reply if still legal.
   const [premove, setPremove] = useState<Premove | null>(null);
   const premoveRef = useRef<Premove | null>(null);
@@ -109,18 +133,31 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
   // The result card can be closed to look at the final position; any new move or Restart resets it.
   const [endClosed, setEndClosed] = useState(false);
 
-  const refresh = () => {
+  // `keep` leaves a clicked piece selected (the computer's reply should not drop your pick).
+  const refresh = (keep = false) => {
     setView(null);
     setEndClosed(false);
-    setSelected(null);
+    setSelected((s) => (keep && s && game.get(s)?.color === game.turn() ? s : null));
     setPromotion(null);
     setCopied(false);
     setHint(null);
     setVersion((v) => v + 1);
   };
-  const clearPremove = () => {
-    premoveRef.current = null;
-    setPremove(null);
+  const clearPremove = () => queuePremove(null);
+  // The ref is set at once, not on the next render, so a reply landing right after the drop still sees it.
+  const queuePremove = (next: Premove | null) => {
+    premoveRef.current = next;
+    setPremove(next);
+  };
+  // Plays the queued premove if it is still legal; otherwise drops it. Returns the move played.
+  const playPremove = () => {
+    const queued = premoveRef.current;
+    if (!queued) return null;
+    clearPremove();
+    const legal = game.isGameOver()
+      ? undefined
+      : game.moves({ square: queued.from, verbose: true }).find((m) => m.to === queued.to);
+    return legal ? game.move({ from: queued.from, to: queued.to, promotion: legal.promotion ? 'q' : undefined }) : null;
   };
 
   // When the game ends, count it for the streak and stats from your side ("You play").
@@ -129,6 +166,15 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
     recorded.current = true;
     const result = !game.isCheckmate() ? 'draw' : game.turn() === you ? 'loss' : 'win';
     recordResult(result, 'game').then(setMilestone);
+    saveGame({
+      kind: vs,
+      fen,
+      moves: game.history({ verbose: true }).map(uciOf),
+      you,
+      result,
+      reason: outcome(game)?.reason ?? 'draw',
+      against: vs === 'computer' ? `Computer · ${level.name}` : 'A friend',
+    });
   }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const computerToMove = vs === 'computer' && game.turn() !== you && !game.isGameOver();
@@ -146,19 +192,12 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
       setThinking(false);
       // Play the queued premove in the same update as the reply, so the piece stays on its target
       // square instead of jumping back and forward. Only its sound waits, so both moves are heard.
-      const queued = premoveRef.current;
-      if (queued) {
-        clearPremove();
-        const legal = game.isGameOver()
-          ? undefined
-          : game.moves({ square: queued.from, verbose: true }).find((m) => m.to === queued.to);
-        if (legal) {
-          const mine = game.move({ from: queued.from, to: queued.to, promotion: legal.promotion ? 'q' : undefined });
-          const flags = { check: game.inCheck(), mate: game.isCheckmate() };
-          setTimeout(() => playMove(mine, flags), 120);
-        }
+      const mine = playPremove();
+      if (mine) {
+        const flags = { check: game.inCheck(), mate: game.isCheckmate() };
+        setTimeout(() => playMove(mine, flags), 120);
       }
-      refresh();
+      refresh(true);
     });
     return () => {
       cancelled = true;
@@ -167,6 +206,16 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
   }, [version, computerToMove, level, you]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const myTurn = !computerToMove;
+
+  // A premove can be queued just as the computer's reply lands (the drop is handled with the turn
+  // from before the reply). It is then your turn with a move still queued: play it now.
+  useEffect(() => {
+    if (!premove || computerToMove) return;
+    const mine = playPremove();
+    if (!mine) return;
+    playMove(mine, { check: game.inCheck(), mate: game.isCheckmate() });
+    refresh();
+  }, [premove, computerToMove]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tryMove = (from: Square, to: Square, piece?: string) => {
     const legal = game.moves({ square: from, verbose: true }).filter((m) => m.to === to);
@@ -219,7 +268,60 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
   // The scanned position may start with Black to move.
   const blackStarts = fen.split(' ')[1] === 'b';
   const offset = blackStarts ? 1 : 0;
-  const moves: React.ReactNode[] = [...(blackStarts ? ['…'] : []), ...history.map(figurine)];
+  // Move quality: every position is evaluated once (a second engine); each move is rated from the
+  // evaluation before and after it. Nothing is asked of the engine while the setting is off.
+  const positions = [fen, ...history.map((m) => m.after)];
+  // Rated while the setting is on, and always once the game is over (for the report).
+  const analyze = settings.quality || !!end;
+  const evals = useEvals(analyze ? positions : []);
+  const qualities: (Quality | null)[] = [];
+  history.forEach((m, i) => {
+    const before = evals.get(positions[i]);
+    const after = evals.get(positions[i + 1]);
+    if (!analyze || !before || !after) return qualities.push(null);
+    const prev = qualities[i - 1];
+    qualities.push(
+      classify(before, after, {
+        uci: m.from + m.to + (m.promotion ?? ''),
+        piece: m.piece,
+        captured: m.captured,
+        hanging: new Chess(m.after).isAttacked(m.to, m.color === 'w' ? 'b' : 'w'),
+        book: isBook(m.after),
+        afterError: prev === 'mistake' || prev === 'blunder' || prev === 'miss',
+      }),
+    );
+  });
+  // The game report: accuracy and how many moves of each rating, per side. Ready once every move is rated.
+  const rated = qualities.filter(Boolean).length;
+  const sideReport = (color: 'w' | 'b'): SideReport => {
+    const counts = Object.fromEntries(Object.keys(QUALITY).map((q) => [q, 0])) as Record<Quality, number>;
+    const losses: number[] = [];
+    history.forEach((m, i) => {
+      const q = qualities[i];
+      if (m.color !== color || !q) return;
+      counts[q]++;
+      if (q !== 'book') losses.push(lossOf(evals.get(positions[i])!, evals.get(positions[i + 1])!));
+    });
+    return { accuracy: accuracy(losses), counts };
+  };
+  const report = { w: sideReport('w'), b: sideReport('b'), rated, total: history.length };
+
+  const moves: React.ReactNode[] = [
+    ...(blackStarts ? ['…'] : []),
+    ...history.map((m, i) => {
+      const q = qualities[i];
+      return (
+        <>
+          {figurine(m)}
+          {q && (
+            <span className="move-q" title={QUALITY[q].label}>
+              <QualityIcon quality={q} size={15} />
+            </span>
+          )}
+        </>
+      );
+    }),
+  ];
   const showPly = (p: number) => setView(p >= history.length ? null : Math.max(0, p));
 
   // Left and right arrows step through the moves, like any chess site.
@@ -237,9 +339,10 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
 
   return (
     <div className="layout">
+      <BoardSettings />
       {/* Right-click marks squares, so the browser menu stays closed on the board. */}
       <div
-        className="board"
+        className="board with-captures"
         onContextMenu={(e) => e.preventDefault()}
         // Right button down cancels a premove, or the piece being held, at once (not on release).
         onPointerDownCapture={(e) => {
@@ -279,7 +382,7 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
               if (!targetSquare) return false;
               if (myTurn) return tryMove(sourceSquare as Square, targetSquare as Square);
               if (canPremove(game, sourceSquare as Square, targetSquare as Square)) {
-                setPremove({
+                queuePremove({
                   from: sourceSquare as Square,
                   to: targetSquare as Square,
                 });
@@ -295,7 +398,7 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
                 const target = square as Square;
                 if (premove) return clearPremove();
                 if (selected && canPremove(game, selected, target)) {
-                  setPremove({ from: selected, to: target });
+                  queuePremove({ from: selected, to: target });
                   setSelected(null);
                   return;
                 }
@@ -308,6 +411,8 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
             },
           }}
         />
+        {analyze && last && <MoveBadge square={last.to} quality={qualities[ply - 1]} orientation={orientation} />}
+        <Captured fen={viewing ? history[ply].before : game.fen()} bottom={orientation === 'white' ? 'w' : 'b'} />
         {promotion && (
           <div className="promotion" role="dialog" aria-label="Choose promotion piece">
             {PROMOTIONS.map((p) => (
@@ -322,6 +427,7 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
         {end && !milestone && !endClosed && !viewing && (
           <GameOverCard
             end={end}
+            report={report}
             you={vs === 'computer' ? you : null}
             onClose={() => setEndClosed(true)}
             onAgain={() => {
@@ -340,6 +446,14 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
           {premove && (
             <p className="premove-note">
               Premove {premove.from} to {premove.to} plays after the computer's move. Click the board to cancel.
+            </p>
+          )}
+          {analyze && last && qualities[ply - 1] && (
+            <p className="quality-line" style={{ color: `color-mix(in srgb, ${QUALITY[qualities[ply - 1]!].color} 80%, var(--ink))` }}>
+              <QualityIcon quality={qualities[ply - 1]!} size={22} />
+              <span>
+                <b>{last.san}</b> {QUALITY[qualities[ply - 1]!].phrase}
+              </span>
             </p>
           )}
         </header>
@@ -417,10 +531,68 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
             </li>
           ))}
         </ol>
-        {!history.length ? (
-          <p className="muted small">No moves yet.</p>
-        ) : (
-          <div className="move-nav">
+        {!history.length && <p className="muted small">No moves yet.</p>}
+        {/* Two main actions on top, then the other tools as one icon bar with small labels. */}
+        <div ref={tools.ref} className={`panel-foot game-tools${tools.floating ? ' floating' : ''}`} style={tools.style}>
+          <div className="tool-grip">
+            <span
+              className="grip"
+              role="button"
+              tabIndex={-1}
+              title="Drag to move these tools anywhere. Double-click to put them back."
+              aria-label="Move the game tools"
+              {...tools.gripProps}
+            >
+              <svg viewBox="0 0 24 8" aria-hidden>
+                {[4, 9, 14, 19, 24].map((x) => [2, 6].map((y) => <circle key={`${x}-${y}`} cx={x - 2} cy={y} r="1.3" />))}
+              </svg>
+            </span>
+            {tools.floating && (
+              <button className="dock" title="Put the tools back in the panel" onClick={tools.dock}>
+                Put back
+              </button>
+            )}
+          </div>
+          <div className="tool-main">
+            <button
+              className="tool-best"
+              disabled={!myTurn || game.isGameOver()}
+              title="Ask the engine for the strongest move here"
+              onClick={async () => {
+                const position = game.fen();
+                const uci = await bestMove(position);
+                if (uci && game.fen() === position) {
+                  setHint({
+                    startSquare: uci.slice(0, 2),
+                    endSquare: uci.slice(2, 4),
+                    color: 'rgba(34, 197, 94, 0.8)',
+                  });
+                }
+              }}
+            >
+              <ToolIcon name="best" />
+              Best move
+            </button>
+            <button
+              className="tool-share"
+              title="A link anyone can open to play this position, no sign-in needed"
+              onClick={async () => {
+                const url = shareUrl(location.origin, game.fen());
+                if (navigator.share) {
+                  await navigator.share({ title: 'Chess Snap position', url }).catch(() => {});
+                } else {
+                  await navigator.clipboard.writeText(url);
+                  setLinkCopied(true);
+                  setTimeout(() => setLinkCopied(false), 2000);
+                }
+              }}
+            >
+              <ToolIcon name="share" />
+              {linkCopied ? 'Link copied' : 'Share'}
+            </button>
+          </div>
+          {/* Step through the moves: first position, back, forward, back to the game. Arrow keys too. */}
+          <div className="tool-nav" role="toolbar" aria-label="Moves">
             <button title="First position" aria-label="First position" disabled={ply === 0} onClick={() => showPly(0)}>
               <ToolIcon name="start" />
             </button>
@@ -430,92 +602,59 @@ export default function Game({ fen, onEdit }: { fen: string; onEdit?: () => void
             <button title="Next move (→)" aria-label="Next move" disabled={!viewing} onClick={() => showPly(ply + 1)}>
               <ToolIcon name="next" />
             </button>
-            <button title="Current position" aria-label="Current position" disabled={!viewing} onClick={() => setView(null)}>
+            <button title="Back to the game" aria-label="Back to the game" disabled={!viewing} onClick={() => setView(null)}>
               <ToolIcon name="end" />
             </button>
           </div>
-        )}
-        <div className="panel-foot tools">
-          <button
-            disabled={!history.length}
-            onClick={() => {
-              game.undo();
-              // Against the computer, take back its reply too so it is your move again.
-              if (vs === 'computer' && game.turn() !== you && game.history().length) game.undo();
-              clearPremove();
-              refresh();
-            }}
-          >
-            <ToolIcon name="undo" />
-            Undo
-          </button>
-          <button
-            disabled={!history.length}
-            onClick={() => {
-              game.load(fen);
-              recorded.current = false;
-              clearPremove();
-              refresh();
-            }}
-          >
-            <ToolIcon name="restart" />
-            Restart
-          </button>
-          <button onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>
-            <ToolIcon name="flip" />
-            Flip board
-          </button>
-          <button
-            onClick={async () => {
-              await navigator.clipboard.writeText(game.fen());
-              setCopied(true);
-            }}
-          >
-            <ToolIcon name="copy" />
-            {copied ? 'Copied' : 'Copy FEN'}
-          </button>
-          <button
-            className="tool-best"
-            disabled={!myTurn || game.isGameOver()}
-            title="Ask the engine for the strongest move here"
-            onClick={async () => {
-              const position = game.fen();
-              const uci = await bestMove(position);
-              if (uci && game.fen() === position) {
-                setHint({
-                  startSquare: uci.slice(0, 2),
-                  endSquare: uci.slice(2, 4),
-                  color: 'rgba(34, 197, 94, 0.8)',
-                });
-              }
-            }}
-          >
-            <ToolIcon name="best" />
-            Best move
-          </button>
-          <button
-            className="tool-share"
-            title="A link anyone can open to play this position, no sign-in needed"
-            onClick={async () => {
-              const url = shareUrl(location.origin, game.fen());
-              if (navigator.share) {
-                await navigator.share({ title: 'Chess Snap position', url }).catch(() => {});
-              } else {
-                await navigator.clipboard.writeText(url);
-                setLinkCopied(true);
-                setTimeout(() => setLinkCopied(false), 2000);
-              }
-            }}
-          >
-            <ToolIcon name="share" />
-            {linkCopied ? 'Link copied' : 'Share link'}
-          </button>
-          {onEdit && (
-            <button onClick={onEdit}>
-              <ToolIcon name="edit" />
-              Edit position
+          <div className="tool-bar" role="toolbar" aria-label="Game tools">
+            <button
+              title="Take back your last move"
+              disabled={!history.length}
+              onClick={() => {
+                game.undo();
+                // Against the computer, take back its reply too so it is your move again.
+                if (vs === 'computer' && game.turn() !== you && game.history().length) game.undo();
+                clearPremove();
+                refresh();
+              }}
+            >
+              <ToolIcon name="undo" />
+              <span>Undo</span>
             </button>
-          )}
+            <button
+              title="Start this position again"
+              disabled={!history.length}
+              onClick={() => {
+                game.load(fen);
+                recorded.current = false;
+                clearPremove();
+                refresh();
+              }}
+            >
+              <ToolIcon name="restart" />
+              <span>Restart</span>
+            </button>
+            <button title="Flip the board" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>
+              <ToolIcon name="flip" />
+              <span>Flip</span>
+            </button>
+            <button
+              title="Copy the position as FEN"
+              onClick={async () => {
+                await navigator.clipboard.writeText(game.fen());
+                setCopied(true);
+              }}
+            >
+              <ToolIcon name="copy" />
+              <span>{copied ? 'Copied' : 'FEN'}</span>
+            </button>
+            {onEdit && (
+              <button title="Change the pieces" onClick={onEdit}>
+                <ToolIcon name="edit" />
+                <span>Edit</span>
+              </button>
+            )}
+          </div>
         </div>
       </aside>
     </div>

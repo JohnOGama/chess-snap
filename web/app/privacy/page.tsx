@@ -40,6 +40,11 @@ export default function Privacy() {
           before the @ if you have not set one, and your streak and stats.
         </li>
         <li>
+          <b>Game history (signed in):</b> each game and puzzle you finish: the starting position, the moves, your side,
+          the result and who you played, so your History page works on all your devices. Signed out, your history stays
+          in your browser only.
+        </li>
+        <li>
           <b>Pro status:</b> whether you have Pro and when it ends.
         </li>
       </ul>
@@ -47,7 +52,7 @@ export default function Privacy() {
       <h3>What we don't store</h3>
       <ul>
         <li>Your screenshots. They are read in memory to find the position and then discarded.</li>
-        <li>Games against the computer or on one device, and positions you edit. They happen in your browser; only the result (win, loss or draw) is sent. A shared link carries its position inside the link itself, so we never see it.</li>
+        <li>Positions you edit, and games you play while signed out. They stay in your browser; only the result (win, loss or draw) is sent. A shared link carries its position inside the link itself, so we never see it.</li>
         <li>Card or bank details. Payments are handled entirely by Polar.</li>
       </ul>
 

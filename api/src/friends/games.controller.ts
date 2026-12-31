@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   NotFoundException,
@@ -15,7 +16,7 @@ import { Chess } from 'chess.js';
 import type { Request, Response } from 'express';
 import { pool } from '../db.js';
 import { requireUser } from './friends.js';
-import { createGame, getGame, joinGame, makeMove, resign, view, waitForChange } from './games.js';
+import { createGame, deleteGame, getGame, joinGame, makeMove, resign, view, waitForChange } from './games.js';
 
 const START = new Chess().fen();
 const WAIT_MS = 25_000;
@@ -57,6 +58,18 @@ export class GamesController {
       game = (await getGame(id))!;
     }
     return view(game, me.id);
+  }
+
+  /** Cancels a game nobody has joined (its creator), or declines a challenge (the invited friend). */
+  @Delete(':id')
+  async remove(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Param('id') id: string) {
+    const me = await requireUser(req, res);
+    const game = await getGame(id);
+    if (!game) throw new NotFoundException('This game does not exist.');
+    const outcome = await deleteGame(game, me.id);
+    if (outcome === 'forbidden') throw new ForbiddenException('This is not your game.');
+    if (outcome === 'started') throw new ConflictException('This game has started. Resign it instead.');
+    return { ok: true };
   }
 
   @Post(':id/join')

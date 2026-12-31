@@ -5,7 +5,8 @@ import { cached } from './cache';
 export type Feature = 'screenshot' | 'analysis' | 'challenge' | 'puzzle';
 
 export interface Me {
-  user: { id: string; email: string; name: string } | null;
+  /** `joined` is when the account was made (ISO); `image` the Google picture, if any. */
+  user: { id: string; email: string; name: string; image: string | null; joined: string } | null;
   pro: boolean;
   proUntil: string | null;
   proRenews: boolean;

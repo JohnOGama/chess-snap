@@ -32,12 +32,12 @@ export default function AddFriend({ code }: { code: string }) {
           <>
             <h2>You and {state.name} are now friends</h2>
             <p>Challenge them from your friends list.</p>
-            <Link href="/friends" className="pill dark-solid">Go to friends</Link>
+            <Link href="/profile?tab=friends" className="pill dark-solid">Go to friends</Link>
           </>
         ) : state?.error ? (
           <>
             <h2>{state.error}</h2>
-            <Link href="/friends" className="pill dark-solid">Go to friends</Link>
+            <Link href="/profile?tab=friends" className="pill dark-solid">Go to friends</Link>
           </>
         ) : (
           <h2>Adding your friend…</h2>

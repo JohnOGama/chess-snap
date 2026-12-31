@@ -52,6 +52,20 @@ export async function migrate(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS game_white ON game (white);
     CREATE INDEX IF NOT EXISTS game_black ON game (black);
+    CREATE TABLE IF NOT EXISTS played (
+      user_id TEXT NOT NULL,
+      id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      at TIMESTAMPTZ NOT NULL,
+      fen TEXT NOT NULL,
+      moves TEXT NOT NULL,
+      you TEXT NOT NULL,
+      result TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      against TEXT NOT NULL,
+      PRIMARY KEY (user_id, id)
+    );
+    CREATE INDEX IF NOT EXISTS played_user_at ON played (user_id, at DESC);
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS friend_code TEXT UNIQUE;
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS pro_until TIMESTAMPTZ;
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS pro_renews BOOLEAN NOT NULL DEFAULT false;

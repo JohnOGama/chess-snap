@@ -67,6 +67,11 @@ export function cached<T>(key: string, load: () => Promise<T | null>, persist: (
   return entry;
 }
 
+/** Something else kept for the account (e.g. game history) that sign-out must also forget. */
+export function clearOnSignOut(clear: () => void) {
+  all.push({ clear });
+}
+
 /** On sign-out: forget every cached answer so the next page never shows the old account. */
 export function clearAllCaches() {
   all.forEach((c) => c.clear());

@@ -1,12 +1,18 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { LEVELS, nextPuzzle, UNLOCK_AFTER, unlocked, type Puzzle } from '../lib/puzzleLevels';
 import { startPuzzle, useSolved } from '../lib/useProgress';
+import { useUnlockAll } from '../lib/debug';
 import { useMe } from '../lib/useMe';
 import LimitCard from './LimitCard';
 import PuzzleBoard from './PuzzleBoard';
 import PuzzlePath from './PuzzlePath';
+import TrailLoading from './TrailLoading';
+
+// The 3D trail loads three.js, so it is fetched only here, and only in the browser.
+const PuzzleWorld = dynamic(() => import('./PuzzleWorld'), { ssr: false, loading: () => <TrailLoading /> });
 
 /** Puzzles page: five levels from Pawn to Queen, each opened by solving 10 in the one before. */
 export default function Puzzles() {
@@ -16,6 +22,10 @@ export default function Puzzles() {
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const solved = useSolved() ?? [];
   const { me, refresh } = useMe();
+  const [allOpen] = useUnlockAll();
+  // WebGL draws the 3D trail; without it the flat trail is shown. Unknown until mounted.
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  useEffect(() => setWebgl(!!document.createElement('canvas').getContext('webgl2')), []);
 
   useEffect(() => {
     Promise.all(LEVELS.map((l) => fetch(`/puzzles/${l.key}.json`).then((r) => r.json()))).then(setLists);
@@ -41,7 +51,7 @@ export default function Puzzles() {
   const levels = (
     <div className="level-strip" role="group" aria-label="Levels">
       {LEVELS.map((l, i) => {
-        const open = unlocked(i, solved, lists ?? []);
+        const open = allOpen || unlocked(i, solved, lists ?? []);
         const total = lists?.[i]?.length ?? 0;
         const pct = total ? (done(i) / total) * 100 : 0;
         return (
@@ -112,15 +122,24 @@ export default function Puzzles() {
   return (
     <div className="layout">
       <div className="board path-board">
-        <PuzzlePath
-          list={list}
-          solved={solved}
-          next={upNext}
-          piece={l.piece}
-          disabled={!!limit}
-          onPick={(i) => start(i)}
-        />
-        {lists && upNext === null && <p className="path-done">Every {l.name} puzzle is solved.</p>}
+        {webgl && list.length > 0 ? (
+          <PuzzleWorld
+            key={`${l.key}-${solved.length}`}
+            list={list}
+            solved={solved}
+            next={upNext}
+            piece={l.piece}
+            disabled={!!limit}
+            onPick={(i) => start(i)}
+          >
+            {upNext === null && <p className="path-done">Every {l.name} puzzle is solved.</p>}
+          </PuzzleWorld>
+        ) : webgl === false && lists ? (
+          <PuzzlePath list={list} solved={solved} next={upNext} piece={l.piece} disabled={!!limit} onPick={(i) => start(i)} />
+        ) : (
+          <TrailLoading piece={l.piece} />
+        )}
+        {webgl === false && lists && upNext === null && <p className="path-done">Every {l.name} puzzle is solved.</p>}
       </div>
       <aside>
         <header className="panel-head">

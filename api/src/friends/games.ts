@@ -45,8 +45,16 @@ export async function getGame(id: string): Promise<GameRow | null> {
   return rows[0] ?? null;
 }
 
+/**
+ * A new game. It replaces your game still waiting for the same person (the open link when
+ * `invited` is null), so there is one open link, and one challenge per friend, at a time.
+ */
 export async function createGame(userId: string, side: 'w' | 'b', fen: string, invited: string | null) {
   const id = randomCode(10);
+  await pool.query(`DELETE FROM game WHERE status = 'waiting' AND (white = $1 OR black = $1) AND invited IS NOT DISTINCT FROM $2`, [
+    userId,
+    invited,
+  ]);
   await pool.query(`INSERT INTO game (id, white, black, invited, fen) VALUES ($1, $2, $3, $4, $5)`, [
     id,
     side === 'w' ? userId : null,
@@ -55,6 +63,13 @@ export async function createGame(userId: string, side: 'w' | 'b', fen: string, i
     fen,
   ]);
   return id;
+}
+
+/** Deletes a game nobody has joined yet: its creator cancels it, or the invited friend declines. */
+export async function deleteGame(game: GameRow, userId: string): Promise<'ok' | 'forbidden' | 'started'> {
+  if (game.white !== userId && game.black !== userId && game.invited !== userId) return 'forbidden';
+  const { rowCount } = await pool.query(`DELETE FROM game WHERE id = $1 AND status = 'waiting'`, [game.id]);
+  return rowCount ? 'ok' : 'started';
 }
 
 /** Takes the free seat; the two players become friends. Returns false if someone took it first. */

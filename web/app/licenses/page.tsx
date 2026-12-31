@@ -60,6 +60,13 @@ const ITEMS = [
     links: [{ label: 'Source', href: 'https://github.com/Clariity/react-chessboard' }],
   },
   {
+    name: 'three.js',
+    use: 'The 3D puzzle trail. Its tiles and pieces are drawn in code; there are no model files.',
+    authors: 'The three.js authors',
+    licence: 'MIT',
+    links: [{ label: 'Source', href: 'https://github.com/mrdoob/three.js' }],
+  },
+  {
     name: 'Geist',
     use: 'The typeface.',
     authors: 'Vercel',

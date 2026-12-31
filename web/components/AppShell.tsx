@@ -2,12 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { streakNote } from '../lib/progress';
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import AccountMenu from './AccountMenu';
 import SoundToggle from './SoundToggle';
 import ThemeToggle from './ThemeToggle';
+import TrailLoading from './TrailLoading';
+
+/** What the stage says while a rail page opens. */
+const OPENING: Record<string, string> = {
+  '/play': 'Loading the board…',
+  '/puzzles': 'Loading puzzles…',
+  '/profile': 'Loading your profile…',
+};
 
 const icons = {
   play: (
@@ -27,18 +36,12 @@ const icons = {
       />
     </svg>
   ),
-  friends: (
+  profile: (
     <svg viewBox="0 0 24 24" aria-hidden>
       <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-        <circle cx="9" cy="8.5" r="3.2" />
-        <path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8" />
-        <path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.6 2.7 2.1 3 4.4" />
+        <circle cx="12" cy="8.5" r="3.8" />
+        <path d="M4.5 20c.9-3.7 3.8-6 7.5-6s6.6 2.3 7.5 6" />
       </g>
-    </svg>
-  ),
-  stats: (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" d="M5 19V11M12 19V5M19 19v-6" />
     </svg>
   ),
   pro: (
@@ -57,7 +60,7 @@ const icons = {
 };
 
 /**
- * Full-window app frame for /play and /puzzles: a dark rail (bottom bar on phones) with the
+ * Full-window app frame for /play, /puzzles and /profile: a dark rail (bottom bar on phones) with the
  * pages, your streak, sound and account; the page fills the rest.
  */
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -65,12 +68,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const { me } = useMe();
   const progress = useProgress();
   const streak = progress?.current ?? 0;
+  // The rail page being opened: shown at once on the click, since the page itself can take a moment
+  // to arrive (its code, and in development its compile). Cleared when it is there.
+  const [going, setGoing] = useState<string | null>(null);
+  useEffect(() => setGoing(null), [path]);
+  const here = (href: string) => path === href || path.startsWith(`${href}/`);
 
   const item = (href: string, label: string, icon: React.ReactNode) => (
     <Link
       href={href}
       className={`rail-item rail-${label.toLowerCase()}`}
-      aria-current={path === href || path.startsWith(`${href}/`) ? 'page' : undefined}
+      aria-current={(going ? going === href : here(href)) ? 'page' : undefined}
+      onClick={(e) => {
+        // A plain click on another page; modified clicks open a new tab and leave this one as it is.
+        if (!here(href) && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setGoing(href);
+      }}
     >
       {icon}
       <span>{label}</span>
@@ -85,8 +97,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         {item('/play', 'Play', icons.play)}
         {item('/puzzles', 'Puzzles', icons.puzzles)}
-        {item('/friends', 'Friends', icons.friends)}
-        {item('/stats', 'Stats', icons.stats)}
+        {item('/profile', 'Profile', icons.profile)}
         {me && !me.pro && item('/pricing', 'Pro', icons.pro)}
         <span className="rail-gap" />
         <span
@@ -102,7 +113,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <AccountMenu />
         </span>
       </nav>
-      <main className="shell-main">{children}</main>
+      <main className="shell-main">
+        {children}
+        {going && (
+          <div className="shell-going">
+            {going === '/puzzles' ? (
+              // The puzzles page's own first look, so its loader takes over without a jump.
+              <div className="layout">
+                <div className="board path-board">
+                  <TrailLoading />
+                </div>
+                <aside />
+              </div>
+            ) : (
+              <TrailLoading piece="wN" label={OPENING[going] ?? 'Loading…'} />
+            )}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

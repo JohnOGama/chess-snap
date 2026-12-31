@@ -6,6 +6,7 @@ import PageNav from '../../components/PageNav';
 import { authClient } from '../../lib/auth-client';
 import { useMe } from '../../lib/useMe';
 import { signOutDevice, signOutOthers, useSessions } from '../../lib/useSessions';
+import FooterLinks from '../../components/FooterLinks';
 
 const date = (d: string | Date) => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -107,6 +108,10 @@ export default function Account() {
           </button>
         )}
       </section>
+
+      <footer className="app-foot">
+        Computer moves by Stockfish (GPLv3). Puzzles from the Lichess puzzle database (CC0). <FooterLinks />
+      </footer>
     </main>
   );
 }

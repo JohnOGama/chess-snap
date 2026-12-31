@@ -2,10 +2,9 @@
 
 import AppShell from './AppShell';
 import BackButton from './BackButton';
-import FooterLinks from './FooterLinks';
 import { useCallback, useEffect, useState } from 'react';
 import { useMe } from '../lib/useMe';
-import { fromGrid, toFen, type Pieces, type Turn } from '../lib/position';
+import { fromGrid, START, toFen, type Pieces, type Turn } from '../lib/position';
 import Cropper from './Cropper';
 import Editor from './Editor';
 import Game from './Game';
@@ -102,7 +101,7 @@ export default function ChessSnap() {
           <aside>
             <header className="panel-head">
               <h2>New position</h2>
-              <p>Drop a screenshot on the board, paste one with Ctrl+V, or set the pieces up yourself.</p>
+              <p>Drop a screenshot on the board, paste one with Ctrl+V, start a game, or set the pieces up yourself.</p>
             </header>
             {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} signedIn={!!me?.user} />}
             {error && <p className="error" role="alert">{error}</p>}
@@ -112,6 +111,12 @@ export default function ChessSnap() {
                 startOver();
                 setPieces(start);
                 setTurn('w');
+              }}
+              onPlayComputer={() => {
+                startOver();
+                setPieces({ ...START });
+                setTurn('w');
+                setPlaying(toFen(START, 'w'));
               }}
             />
           </aside>
@@ -140,9 +145,6 @@ export default function ChessSnap() {
           <img className="preview" src={image} alt="Uploaded screenshot" />
         </details>
       )}
-      <footer className="app-foot">
-        Computer moves by Stockfish (GPLv3). <FooterLinks />
-      </footer>
     </AppShell>
   );
 }

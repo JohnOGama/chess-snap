@@ -75,6 +75,8 @@ test('signing in by email link carries anonymous usage over to the account', asy
   const r = await api.get('/api/me', { cookie: `${session}; ${anonCookie}` });
   const body = await r.json();
   assert.equal(body.user.email, email);
+  assert.ok(Math.abs(Date.parse(body.user.joined) - Date.now()) < 60_000, 'joined is when the account was made');
+  assert.equal(body.user.image, null);
   assert.equal(body.usage.screenshot, 2);
   assert.match(r.headers.get('set-cookie'), /cs_anon=;/);
   assert.equal((await usage.today(`anon:${anonId}`)).screenshot, 0);
