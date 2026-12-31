@@ -1,7 +1,6 @@
 'use client';
 
 import { Chess, type Square } from 'chess.js';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { saveGame, uciOf } from '../lib/history';
 import { Chessboard, defaultPieces, type Arrow } from 'react-chessboard';
@@ -12,8 +11,9 @@ import { useSettings } from '../lib/settings';
 import { useMarks } from '../lib/useMarks';
 import { useMoveQuality } from '../lib/useMoveQuality';
 import { playMove } from '../lib/sound';
-import { newGame } from '../lib/useFriends';
-import { recordResult } from '../lib/useProgress';
+import { numbered, solve, type Answer } from '../lib/solve';
+import { recordResult, tryChallenge } from '../lib/useProgress';
+import { useMe } from '../lib/useMe';
 import { kingStyles, outcome } from '../lib/kings';
 import BoardSettings from './BoardSettings';
 import Captured from './Captured';
@@ -89,8 +89,9 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
   });
   const marks = useMarks();
   const settings = useSettings();
-  const router = useRouter();
-  const [onlineError, setOnlineError] = useState<string | null>(null);
+  // The engine's answer for the shown position (Show the answer); cleared by any move.
+  const [answer, setAnswer] = useState<{ fen: string; found: Answer | null } | null>(null);
+  const [solving, setSolving] = useState(false);
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{
@@ -109,6 +110,14 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
   const [milestone, setMilestone] = useState<number | null>(null);
   // One result per game: set when it ends, cleared by Restart. Undo after the end does not record again.
   const recorded = useRef(!!review);
+  const { me } = useMe();
+  // One try per position opened (not reviews); Restart and Play again add one each. The ref keeps dev double effects to one.
+  const tried = useRef(!!review);
+  useEffect(() => {
+    if (tried.current) return;
+    tried.current = true;
+    tryChallenge();
+  }, []);
   // A move queued while the computer thinks; played right after its reply if still legal.
   const [premove, setPremove] = useState<Premove | null>(null);
   const premoveRef = useRef<Premove | null>(null);
@@ -128,6 +137,7 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
     setPromotion(null);
     setCopied(false);
     setHint(null);
+    setAnswer(null);
     setVersion((v) => v + 1);
   };
   const clearPremove = () => queuePremove(null);
@@ -352,7 +362,9 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
             report={report}
             you={vs === 'computer' ? you : null}
             onClose={() => setEndClosed(true)}
+            signIn={!!me && !me.user}
             onAgain={() => {
+              tryChallenge();
               game.load(fen);
               recorded.current = false;
               clearPremove();
@@ -365,6 +377,7 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
       <aside>
         <header className="panel-head">
           <h2 aria-live="polite">{thinking ? 'Computer is thinking…' : status(game)}</h2>
+          {!review && !history.length && !answer && <p>Find the best move: play it on the board against the computer, or tap Show the answer.</p>}
           {premove && (
             <p className="premove-note">
               Premove {premove.from} to {premove.to} plays after the computer's move. Click the board to cancel.
@@ -380,29 +393,25 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
           )}
         </header>
 
-        <div className="row">
-          <span>Opponent</span>
-          <button aria-pressed={vs === 'computer'} onClick={() => setVs('computer')}>
-            Computer
-          </button>
-          <button aria-pressed={vs === 'friend'} onClick={() => setVs('friend')}>
-            A friend
-          </button>
-          <button
-            title="Play this position live against a friend on their own device"
-            onClick={async () => {
-              try {
-                const id = await newGame({ side: you, fen: game.fen() });
-                router.push(id ? `/game/${id}` : '/signin?next=/play');
-              } catch (e) {
-                setOnlineError(e instanceof Error ? e.message : 'Could not start the game.');
-              }
-            }}
-          >
-            Online
-          </button>
-        </div>
-        {onlineError && <p className="error">{onlineError}</p>}
+        {answer && (
+          <section className="answer" aria-live="polite">
+            {answer.found ? (
+              <>
+                <b>
+                  {answer.found.mate === null
+                    ? `Best line (${answer.found.cp >= 0 ? '+' : ''}${(answer.found.cp / 100).toFixed(1)})`
+                    : answer.found.mate > 0
+                      ? `Mate in ${answer.found.mate}`
+                      : `${answer.fen.split(' ')[1] === 'w' ? 'White' : 'Black'} gets mated in ${-answer.found.mate}`}
+                </b>
+                <p>{numbered(answer.fen, answer.found.line)}</p>
+              </>
+            ) : (
+              <b>No moves left: the game is over.</b>
+            )}
+          </section>
+        )}
+
         <div className="row">
           <span>You play</span>
           {(['w', 'b'] as const).map((side) => (
@@ -441,22 +450,20 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
             <>
               <button
                 className="tool-best"
-                disabled={!myTurn || game.isGameOver()}
-                title="Ask the engine for the strongest move here"
+                disabled={solving || thinking || game.isGameOver()}
+                title="The engine's winning line from here: mate in N, or the best moves"
                 onClick={async () => {
                   const position = game.fen();
-                  const uci = await bestMove(position);
-                  if (uci && game.fen() === position) {
-                    setHint({
-                      startSquare: uci.slice(0, 2),
-                      endSquare: uci.slice(2, 4),
-                      color: 'rgba(34, 197, 94, 0.8)',
-                    });
-                  }
+                  setSolving(true);
+                  const found = await solve(position);
+                  setSolving(false);
+                  if (game.fen() !== position) return;
+                  setAnswer({ fen: position, found });
+                  if (found) setHint({ startSquare: found.first.slice(0, 2), endSquare: found.first.slice(2, 4), color: 'rgba(34, 197, 94, 0.8)' });
                 }}
               >
                 <ToolIcon name="best" />
-                Best move
+                {solving ? 'Solving…' : 'Show the answer'}
               </button>
               <button
                 className="tool-share"
@@ -496,6 +503,7 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
             title="Start this position again"
             disabled={!history.length}
             onClick={() => {
+              tryChallenge();
               game.load(fen);
               recorded.current = false;
               clearPremove();

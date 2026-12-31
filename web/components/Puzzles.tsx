@@ -7,6 +7,7 @@ import { startPuzzle, useSolved } from '../lib/useProgress';
 import { useUnlockAll } from '../lib/debug';
 import { useMe } from '../lib/useMe';
 import LimitCard from './LimitCard';
+import Link from 'next/link';
 import PuzzleBoard from './PuzzleBoard';
 import PuzzlePath from './PuzzlePath';
 import TrailLoading from './TrailLoading';
@@ -97,10 +98,16 @@ export default function Puzzles() {
       <p className="level-line">{l.blurb}.</p>
     </>
   );
-  const left = me && !me.pro ? Math.max(0, me.limits.puzzle - me.usage.puzzle) : null;
-  const leftLine = left !== null && <p className="reads">{left} of {me!.limits.puzzle} free puzzles left today.</p>;
-  const limitCard = limit && (
-    <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} signedIn={!!me?.user} what="puzzles" />
+  const limitCard = (
+    <>
+      {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} what="puzzles" />}
+      {/* Signed out, after the first finished puzzle: playing goes on, but say the progress lives only in this browser. */}
+      {me && !me.user && solved.length > 0 && (
+        <p className="save-warning" role="note">
+          Your progress isn't saved to an account: it stays in this browser only. <Link href="/signin?next=/puzzles">Sign in to save it</Link>
+        </p>
+      )}
+    </>
   );
 
   if (current !== null && list[current]) {
@@ -111,7 +118,6 @@ export default function Puzzles() {
         nextLabel="Next puzzle"
         onNext={() => start(upNext)}
         onBack={() => setCurrent(null)}
-        footer={leftLine}
       >
         {limitCard}
         {levelInfo}
@@ -148,7 +154,6 @@ export default function Puzzles() {
         </header>
         {limitCard}
         {levelInfo}
-        {leftLine && <div className="panel-foot">{leftLine}</div>}
       </aside>
     </div>
   );

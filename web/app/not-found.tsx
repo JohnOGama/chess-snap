@@ -24,7 +24,7 @@ export default function NotFound() {
         <h1>Page not found</h1>
         <p>There is no page at this address. Check the link, or go back to the board.</p>
         <div className="not-found-actions">
-          <Link href="/play" className="pill dark-solid">Open the board</Link>
+          <Link href="/" className="pill dark-solid">Open the board</Link>
           <Link href="/puzzles" className="pill light">Solve a puzzle</Link>
         </div>
       </section>

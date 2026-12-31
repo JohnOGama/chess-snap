@@ -21,6 +21,8 @@ export interface Progress {
   mates: number;
   puzzles: number;
   solved: number;
+  /** Challenges started (each new position or restart); `mates` are the ones completed. */
+  tries: number;
   playedToday: boolean;
   /** Days you can still miss before the streak resets. */
   skipsLeft: number;
@@ -45,13 +47,13 @@ const ALIVE = `last_day IS NOT NULL AND last_day >= $2::date - ${SKIPS + 1}`;
 /** Streak (0 once it has lapsed) and overall stats, as of `day`. */
 export async function getStreak(subject: string, day = utcDay()): Promise<Progress> {
   const { rows } = await pool.query<Progress>(
-    `SELECT CASE WHEN ${ALIVE} THEN current ELSE 0 END AS current, best, games, mates, puzzles, solved,
+    `SELECT CASE WHEN ${ALIVE} THEN current ELSE 0 END AS current, best, games, mates, puzzles, solved, tries,
        COALESCE(last_day >= $2::date, false) AS "playedToday",
        CASE WHEN ${ALIVE} THEN LEAST(${SKIPS}, GREATEST(0, ${SKIPS} - ($2::date - last_day - 1))) ELSE 0 END AS "skipsLeft"
      FROM streak WHERE subject = $1`,
     [subject, day],
   );
-  return rows[0] ?? { current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, playedToday: false, skipsLeft: 0 };
+  return rows[0] ?? { current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, tries: 0, playedToday: false, skipsLeft: 0 };
 }
 
 /**
@@ -79,6 +81,11 @@ export async function record(subject: string, result: Result, kind: Kind = 'game
   return { current, best, milestone: current !== before && MILESTONES.includes(current) ? current : null };
 }
 
+/** One challenge started: a new position or a restart. Does not touch the day streak. */
+export async function addTry(subject: string) {
+  await pool.query(`INSERT INTO streak (subject, tries) VALUES ($1, 1) ON CONFLICT (subject) DO UPDATE SET tries = streak.tries + 1`, [subject]);
+}
+
 export async function solvedPuzzles(subject: string): Promise<string[]> {
   const { rows } = await pool.query<{ puzzle_id: string }>(
     `SELECT puzzle_id FROM puzzle_solved WHERE subject = $1`,
@@ -95,12 +102,12 @@ export async function markSolved(subject: string, id: string) {
 export async function mergeProgress(from: string, to: string) {
   await pool.query(
     `WITH moved AS (DELETE FROM streak WHERE subject = $1 RETURNING *)
-     INSERT INTO streak (subject, current, best, games, mates, puzzles, solved, last_day)
-     SELECT $2, current, best, games, mates, puzzles, solved, last_day FROM moved
+     INSERT INTO streak (subject, current, best, games, mates, puzzles, solved, tries, last_day)
+     SELECT $2, current, best, games, mates, puzzles, solved, tries, last_day FROM moved
      ON CONFLICT (subject) DO UPDATE SET current = GREATEST(streak.current, EXCLUDED.current),
        best = GREATEST(streak.best, EXCLUDED.best), last_day = GREATEST(streak.last_day, EXCLUDED.last_day),
        games = streak.games + EXCLUDED.games, mates = streak.mates + EXCLUDED.mates,
-       puzzles = streak.puzzles + EXCLUDED.puzzles, solved = streak.solved + EXCLUDED.solved`,
+       puzzles = streak.puzzles + EXCLUDED.puzzles, solved = streak.solved + EXCLUDED.solved, tries = streak.tries + EXCLUDED.tries`,
     [from, to],
   );
   await pool.query(

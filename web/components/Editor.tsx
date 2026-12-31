@@ -221,7 +221,7 @@ export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPl
         <div className="panel-foot">
           {problem && <p className="error">{problem}</p>}
           <button className="primary wide" disabled={!!problem} onClick={onPlay}>
-            Play this position
+            Solve this position
           </button>
         </div>
       </aside>

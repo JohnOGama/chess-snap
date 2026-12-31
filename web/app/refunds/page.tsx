@@ -19,7 +19,7 @@ export default function Refunds() {
 
       <h3>Renewals</h3>
       <p>
-        You can cancel any time from your account page, and you keep Pro until the end of the period you paid for. If a
+        You can cancel any time from your account page, and you keep Pro until the end of the month you paid for. If a
         renewal went through by mistake, ask within 7 days of it and we refund it.
       </p>
 

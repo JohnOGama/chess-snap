@@ -231,7 +231,6 @@ button.wide { align-self: stretch; }
 .email-form { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
 .email-form input { font: inherit; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
 .email-form input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
-.period { margin-bottom: 16px; }
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .plans .card-panel { margin: 0; }
 .price { color: var(--ink); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
@@ -252,6 +251,48 @@ button.wide { align-self: stretch; }
 .account-pop a, .account-pop button { padding: 8px 12px; border-radius: 12px; text-align: left; background: none; color: var(--ink) !important; text-decoration: none; }
 .account-pop a:hover, .account-pop button:hover:not(:disabled) { background: var(--soft); }
 .account-email { padding: 6px 12px 8px; color: var(--grey); font-size: 13px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.save-note { margin: 10px 0 0; color: var(--grey); font-size: 13px; text-align: center; }
+.save-note a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+.save-warning { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: #fef3c7; color: #78350f; font-size: 13px; line-height: 1.45; }
+.save-warning a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+:root[data-theme='dark'] body:has(.shell) .save-warning { background: #3a2a0c; color: #fcd34d; }
+/* ---------- Home (/ before a screenshot): the old landing look (jiggicons-like): white, one narrow column,
+   quiet 15px type, pills, the upload board as the hero. No top bar here (`AppShell bar={false}`). ---------- */
+.shell.bare { grid-template-rows: minmax(0, 1fr); --banner: 0px; }
+.home { height: 100%; overflow-y: auto; padding: 0 20px 48px; background: var(--bg); scrollbar-width: thin; }
+.home > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.home-nav { display: flex; justify-content: space-between; align-items: center; padding: 72px 0 24px; }
+.home-nav .nav-links { align-items: center; }
+/* Landscape, 8 by 5 squares, so the copy and buttons show without scrolling (each background tile is 2 by 2 squares). */
+.shell-main .home-board .stage { aspect-ratio: 8 / 5; border-radius: 14px; background-size: 25% 40%; }
+.home-bar { display: flex; align-items: center; gap: 12px; min-height: 32px; padding-top: 14px; color: var(--grey); }
+.home-bar:empty { display: none; }
+.home-bar .limit-card { width: 100%; margin-top: 0; }
+.home-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 16px; }
+.home-error p { margin: 0; }
+.home-copy { margin-top: 20px; margin-bottom: 0; line-height: 1.6; }
+.home .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.home .actions label { position: relative; cursor: pointer; }
+.home .actions label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.home .actions input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.home .pill.dark .chip { background: color-mix(in srgb, var(--on-ink) 16%, transparent); }
+.home .actions button.pill.light:hover:not(:disabled) { background: var(--soft-hover); }
+.home-save { margin-top: 18px; margin-bottom: 0; color: var(--grey); font-size: 14px; }
+.home-save a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
+.home-foot p { margin: 0; }
+.home-foot { display: flex; flex-direction: column; gap: 6px; margin-top: 48px; color: var(--grey); font-size: 13px; }
+.home-foot .foot-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.home-foot a { color: var(--ink); text-underline-offset: 3px; }
+@media (max-width: 900px) {
+  .home { height: auto; overflow: visible; padding: 0 16px 36px; }
+  .home-nav { padding: 24px 0 20px; }
+  .home-nav .nav-links { gap: 14px; }
+  .home-nav .nav-links > a:nth-child(2) { display: none; }
+  /* The sound switch keeps its words for screen readers; only the icon shows. */
+  .home-nav .sound-toggle { font-size: 0; }
+  .home-nav .sound-toggle span { font-size: 16px; }
+}
+
 .limit-card { background: var(--soft); border-radius: 24px; padding: 20px 24px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .limit-card p { margin: 0; }
 .limit-card .pill.light { background: var(--bg); }
@@ -315,18 +356,6 @@ button.back:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 }
 @keyframes stage-sweep { from { transform: translateX(-100%); } to { transform: translateX(560%); } }
 
-.side-section { display: flex; flex-direction: column; gap: 10px; }
-.side-section h3 { margin: 0; font-size: 15px; }
-.big-actions { display: flex; flex-direction: column; gap: 8px; }
-.big-actions button { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; text-align: left; font-size: 16px; }
-.big-actions button:hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
-.big-actions button:hover:not(:disabled) .note { color: color-mix(in srgb, var(--on-ink) 72%, transparent); }
-.big-actions button > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.big-actions .note { color: var(--grey); font-size: 13px; }
-.big-icon { width: 48px; height: 48px; flex: none; border-radius: 12px; display: grid; place-items: center; background: repeating-conic-gradient(#e6d6bb 0 25%, #f4ecdd 0 50%) 0 0 / 50% 50%; }
-.big-icon img { width: 40px; height: 40px; }
-.big-icon.pair { display: flex; justify-content: center; }
-.big-icon.pair img { width: 30px; height: 30px; margin: 0 -5px; }
 .reads { display: flex; align-items: center; gap: 10px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--grey); font-size: 13px; }
 .reads a { color: var(--ink); text-underline-offset: 3px; }
 .reads .pro-chip { background: var(--bg); color: var(--ink); }
@@ -370,14 +399,7 @@ aside .limit-card .pill.light { background: var(--bg); }
 }
 
 /* Big stacked buttons in side panels (Set up by hand, puzzle levels). */
-.big-actions a.button-like { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: var(--bg); color: var(--ink); text-decoration: none; font-size: 16px; }
-.big-actions a.button-like:hover { background: var(--ink); color: var(--on-ink); }
-.big-actions a.button-like > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.big-actions a.button-like:hover .note { color: color-mix(in srgb, var(--on-ink) 72%, transparent); }
-.big-actions button[aria-pressed='true'] { background: var(--ink); color: var(--on-ink); }
-.big-actions button[aria-pressed='true'] .note { color: color-mix(in srgb, var(--on-ink) 72%, transparent); }
 .levels button > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.big-actions b { color: inherit; }
 .levels .range { color: var(--grey); font-weight: 400; font-size: 13px; margin-left: 4px; }
 .levels button[aria-pressed='true'] .range { color: #a1a1aa; }
 .level-count { font-size: 13px; color: var(--grey); white-space: nowrap; }
@@ -443,25 +465,25 @@ aside .limit-card .pill.light { background: var(--bg); }
 .milestone-card { width: min(340px, 90%); }
 .dp-badge { pointer-events: auto; }
 
-/* ---------- App shell (/play, /puzzles): dark rail, board on a stage, white side panel ---------- */
-.shell { --panel: 380px; --stage: radial-gradient(120% 90% at 50% 35%, #f3f4f6 0%, #e4e7eb 100%); display: grid; grid-template-columns: 76px minmax(0, 1fr); height: 100dvh; overflow: hidden; }
-
-.rail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; background: #111214; color: #9b9ea6; z-index: 40; }
-.rail-brand { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 12px; background: #fff; color: #111214; font-size: 22px; line-height: 1; text-decoration: none; }
-.rail-item, button.rail-item, button.rail-item[aria-pressed] { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 60px; padding: 9px 0 7px; border-radius: 14px; background: none; color: #9b9ea6; font-size: 11px; font-weight: 500; line-height: 1.2; text-decoration: none; }
-.rail-item svg { width: 22px; height: 22px; }
-a.rail-item:hover, button.rail-item:hover:not(:disabled) { background: #222429; color: #fff; }
-.rail-item[aria-current='page'] { background: #2b2d33; color: #fff; }
+/* ---------- App shell (/, /puzzles, /p): a top bar (.rail), board on a stage, white side panel ---------- */
+.shell { --panel: 380px; --banner: 60px; --stage: radial-gradient(120% 90% at 50% 35%, #f3f4f6 0%, #e4e7eb 100%); display: grid; grid-template-rows: var(--banner) minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+.rail { display: flex; align-items: center; gap: 2px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--line); background: var(--bg); color: var(--grey); z-index: 40; }
+.rail-brand { display: flex; align-items: center; gap: 10px; margin-right: 22px; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
+.rail-brand .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 19px; line-height: 1; }
+.rail-item, button.rail-item, button.rail-item[aria-pressed] { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px; border-radius: 999px; background: none; color: var(--grey); font-size: 14px; font-weight: 500; line-height: 1; text-decoration: none; }
+.rail-item svg { width: 18px; height: 18px; flex: none; }
+a.rail-item:hover, button.rail-item:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+.rail-item[aria-current='page'] { background: var(--soft); color: var(--ink); }
 .rail-gap { flex: 1; }
-.rail-streak { cursor: default; }
-.rail-streak.hot { color: #ff8a3d; }
-.rail-streak.hot span { color: #fff; font-weight: 600; }
-.rail-account { display: grid; place-items: center; padding: 8px 0 2px; }
-.rail-account > .account-menu > a, .rail-account > a { color: #fff; font-size: 12px; text-decoration: none; }
-.rail .avatar { width: 36px; height: 36px; background: #fff; color: #111214; }
-.rail .avatar:hover:not(:disabled) { background: #e4e4e7; }
-.rail .account-menu .pro-chip { display: none; }
-.rail .account-pop { left: calc(100% + 10px); right: auto; top: auto; bottom: 0; }
+/* Dark mode and sound are icons on the right; their labels stay for screen readers. */
+.rail-desk .rail-item { width: 38px; padding: 0; justify-content: center; }
+.rail-desk .rail-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rail-account { display: grid; place-items: center; padding-left: 8px; }
+.rail-account > .account-menu > a, .rail-account > a { padding: 9px 16px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+.rail-account > a:hover { background: var(--ink-hover); }
+.rail .avatar { width: 34px; height: 34px; background: var(--ink); color: var(--on-ink); }
+.rail .avatar:hover:not(:disabled) { background: var(--ink-hover); }
+.rail .account-pop { left: auto; right: 0; top: calc(100% + 10px); bottom: auto; }
 
 .shell-main { position: relative; min-width: 0; overflow: hidden; background: var(--stage); }
 .shell-main > .layout, .shell-going > .layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--panel); gap: 0; height: 100%; margin: 0; }
@@ -473,7 +495,6 @@ a.rail-item:hover, button.rail-item:hover:not(:disabled) { background: #222429; 
 .shell aside button:not([aria-pressed='true']):not(.primary):not(.move) { background: var(--soft); }
 .shell aside button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--soft-hover); box-shadow: none; }
 /* Same :not() chain as the aside hover rule above, so this one wins and text and background flip together. */
-.shell aside .big-actions button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
 .shell aside .limit-card .pill.light { background: var(--soft); }
 .shell .moves { max-height: none; padding-bottom: 16px; }
 
@@ -517,15 +538,17 @@ button.wide { width: 100%; }
 .level-strip button[aria-pressed='true'] .token-name { color: var(--ink); font-weight: 600; }
 .level-line { font-size: 13px; }
 
-/* Phones and small tablets: the rail becomes a bottom tab bar and the page scrolls. */
+/* Phones and small tablets: the top bar stays (pages and More) and the page scrolls. */
 @media (max-width: 900px) {
-  .shell { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100dvh; overflow: visible; }
-  .rail { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: space-around; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
-  .rail-brand, .rail-gap { display: none; }
-  .rail-item, button.rail-item, button.rail-item[aria-pressed] { flex: 1; width: auto; min-width: 0; font-size: 10px; }
-  .rail-account { padding: 0 8px; }
-  .rail .account-pop { left: auto; right: 0; bottom: calc(100% + 10px); }
-  .shell-main { overflow: visible; padding-bottom: 76px; }
+  .shell { --banner: 56px; height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: var(--banner) auto; }
+  .rail { position: sticky; top: 0; gap: 0; padding: 0 6px 0 12px; }
+  .rail-brand { margin-right: auto; }
+  .rail-gap { display: none; }
+  .rail-item, button.rail-item, button.rail-item[aria-pressed] { padding: 0 10px; font-size: 13.5px; }
+  .rail-item svg { display: none; }
+  .rail-more svg { display: block; }
+  .rail .account-pop { right: 0; }
+  .shell-main { overflow: visible; }
   .shell-main > .layout, .shell-going > .layout { display: flex; flex-direction: column; height: auto; }
   .shell-main .layout > .board { width: calc(100% - 24px); margin: 60px auto 56px; }
   .shell-main .layout > aside { height: auto; overflow: visible; padding-top: 22px; border-left: 0; border-top: 1px solid var(--line); }
@@ -607,7 +630,7 @@ button.wide { width: 100%; }
 
 @media (max-width: 900px) {
   .shell-page { height: auto; padding: 28px 16px 24px; }
-  .rail .rail-streak, .rail .rail-pro { display: none; }
+  .rail .rail-pro { display: none; }
 }
 @media (max-width: 600px) {
   .path .tile { width: 44px; height: 40px; }
@@ -789,7 +812,7 @@ button.wide { width: 100%; }
 .quality-line svg { flex: none; }
 
 /* Zen mode: only the board (and floating tools, if lifted out) on screen. */
-.zen .shell { grid-template-columns: minmax(0, 1fr); }
+.zen .shell { grid-template-rows: minmax(0, 1fr); --banner: 0px; }
 .zen .rail, .zen .shell-main > button.back, .zen .shell-main > .stage-top { display: none; }
 .zen .shell-main > .layout { grid-template-columns: minmax(0, 1fr); }
 .zen .shell-main .layout > aside { position: absolute; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
@@ -1061,15 +1084,13 @@ button.wide { width: 100%; }
 .lost-king img { width: 64px; height: 64px; margin-left: -28px; transform-origin: 50% 50%; animation: topple 0.9s 0.35s both; }
 .not-found-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 
-/* Phone tab bar: pages only (Play, Puzzles, Profile) and More; the rail's lower half moves into the More sheet. */
+/* Phones: the bar holds the pages and More; settings and account move into the More sheet. */
 .rail-desk { display: contents; }
 .rail .rail-more { display: none; }
 .rail .rail-more[aria-expanded='true'] { background: #2b2d33; color: #fff; }
 @media (max-width: 900px) {
   .rail-desk { display: none; }
   .rail .rail-more { display: flex; }
-  /* The debug button (development only) sits above the tab bar, not on it. */
-  body:has(.shell) .debug-panel { bottom: calc(80px + env(safe-area-inset-bottom)); }
 }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: rgba(17, 18, 20, 0.4); animation: sheet-fade 0.18s ease-out; }
 .more-sheet { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; max-height: 88dvh; overflow-y: auto; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--bg); box-shadow: 0 -8px 30px rgba(17, 18, 20, 0.12); outline: none; animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -1099,12 +1120,9 @@ button.wide { width: 100%; }
 @media (max-width: 900px) {
   .puzzle-panel .level-strip, .puzzle-panel .panel-label { display: none; }
 }
-/* Test-mode banner (TestModeBanner.tsx): full width at the top of the landing page and /play, a rounded note on /pricing. */
+/* Test-mode banner (TestModeBanner.tsx): a rounded note at the top of /pricing only. */
 .test-banner { margin: 0; padding: 9px 16px; background: #fff1c2; color: #4d3800; font-size: 13.5px; line-height: 1.5; text-align: center; }
 .test-card { user-select: all; padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.75); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* --banner: the one-line banner's height on desktop; boards sized from the window height subtract it. */
-.shell:has(> .test-banner) { grid-template-rows: auto minmax(0, 1fr); --banner: 38px; }
-.shell > .test-banner { grid-column: 1 / -1; }
 .app > .test-banner { margin-top: 14px; border-radius: 14px; }
 :root[data-theme='dark'] body:has(.shell) .test-banner { background: #3a2f0b; color: #ffe39a; }
 :root[data-theme='dark'] body:has(.shell) .test-card { background: rgba(255, 255, 255, 0.1); }
@@ -1146,3 +1164,10 @@ body:has(.debug-panel) .challenge-toast { bottom: 84px; }
   /* Room under the page's end, so the game tools can scroll out from under the card. */
   .shell:has(.challenge-toast) .shell-main { padding-bottom: 230px; }
 }
+
+/* The engine's answer under the game's panel head (Show the answer in Game.tsx): mate in N, then the line. */
+.answer { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #dcfce7; }
+.answer b { color: #166534; font-weight: 600; }
+.answer p { color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.5; }
+:root[data-theme='dark'] body:has(.shell) .answer { background: #12301f; }
+:root[data-theme='dark'] body:has(.shell) .answer b { color: #86efac; }

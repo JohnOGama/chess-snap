@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { pool } from '../db.js';
 
-export const LIMITS = { screenshot: 3, analysis: 1, challenge: 5, puzzle: 5 } as const;
+/** Daily caps. Everything is free: these only stop scripts and abuse, nobody playing normally reaches them. */
+export const LIMITS = { screenshot: 30, analysis: 1, challenge: 5, puzzle: 100 } as const;
 export type Feature = keyof typeof LIMITS;
 
 export interface Reservation {

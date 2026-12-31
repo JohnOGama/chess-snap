@@ -17,7 +17,7 @@ export default async function SharedPage({ searchParams }: { searchParams: Promi
         <section className="card-panel shared-missing">
           <h2>This link has no position in it</h2>
           <p>The link may have been cut short when it was copied. Ask for it again, or set up a board yourself.</p>
-          <Link href="/play" className="pill dark-solid">Open the board</Link>
+          <Link href="/" className="pill dark-solid">Open the board</Link>
         </section>
       )}
     </AppShell>

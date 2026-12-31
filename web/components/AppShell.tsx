@@ -3,25 +3,26 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { streakNote } from '../lib/progress';
 import { useMe } from '../lib/useMe';
-import { useProgress } from '../lib/useProgress';
 import AccountMenu from './AccountMenu';
-import ChallengeToast from './ChallengeToast';
 import MoreSheet from './MoreSheet';
-import TestModeBanner from './TestModeBanner';
 import SoundToggle from './SoundToggle';
 import ThemeToggle from './ThemeToggle';
 import TrailLoading from './TrailLoading';
 
 /** What the stage says while a rail page opens. */
 const OPENING: Record<string, string> = {
-  '/play': 'Loading the board…',
+  '/': 'Loading the board…',
   '/puzzles': 'Loading puzzles…',
-  '/profile': 'Loading your profile…',
 };
 
 const icons = {
+  snap: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  ),
   play: (
     <svg viewBox="0 0 24 24" aria-hidden>
       <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -72,15 +73,13 @@ const icons = {
 };
 
 /**
- * Full-window app frame for /play, /puzzles and /profile: a dark rail (bottom bar on phones) with the
- * pages, your streak, sound and account; the page fills the rest.
+ * Full-window app frame for / (Snap), /puzzles and /p: a top bar (`.rail`) with the pages, dark mode,
+ * sound and account (on phones those three move into the More sheet); the page fills the rest.
  */
-/** `banner` puts the test-mode banner across the top (only /play asks for it). */
-export default function AppShell({ children, banner = false }: { children: React.ReactNode; banner?: boolean }) {
+/** `bar={false}` leaves the top bar out: the home view draws its own landing nav. */
+export default function AppShell({ children, bar = true }: { children: React.ReactNode; bar?: boolean }) {
   const path = usePathname();
   const { me } = useMe();
-  const progress = useProgress();
-  const streak = progress?.current ?? 0;
   // The rail page being opened: shown at once on the click, since the page itself can take a moment
   // to arrive (its code, and in development its compile). Cleared when it is there.
   const [going, setGoing] = useState<string | null>(null);
@@ -91,7 +90,7 @@ export default function AppShell({ children, banner = false }: { children: React
     setGoing(null);
     setMore(false);
   }, [path]);
-  const here = (href: string) => path === href || path.startsWith(`${href}/`);
+  const here = (href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`));
 
   const item = (href: string, label: string, icon: React.ReactNode) => (
     <Link
@@ -109,23 +108,18 @@ export default function AppShell({ children, banner = false }: { children: React
   );
 
   return (
-    <div className="shell">
-      {banner && <TestModeBanner />}
+    <div className={bar ? 'shell' : 'shell bare'}>
+      {bar && (
       <nav className="rail" aria-label="Main">
         <Link href="/" className="rail-brand" aria-label="Chess Snap home">
-          ♞
+          <span className="mark" aria-hidden>♞</span>
+          <span className="rail-name">Chess Snap</span>
         </Link>
-        {item('/play', 'Play', icons.play)}
+        {item('/', 'Snap', icons.snap)}
         {item('/puzzles', 'Puzzles', icons.puzzles)}
-        {item('/profile', 'Profile', icons.profile)}
-        {me && !me.pro && item('/pricing', 'Pro', icons.pro)}
         <span className="rail-gap" />
-        {/* The rail's lower half; on phones it moves into the More sheet so the tab bar holds pages only. */}
+        {/* Settings and account; on phones they move into the More sheet so the bar holds pages only. */}
         <div className="rail-desk">
-          <span className={`rail-item rail-streak${streak ? ' hot' : ''}`} title={streakNote(progress)}>
-            {icons.flame}
-            <span>{streak}</span>
-          </span>
           <ThemeToggle />
           <SoundToggle compact />
           <span className="rail-account">
@@ -142,6 +136,7 @@ export default function AppShell({ children, banner = false }: { children: React
           <span>More</span>
         </button>
       </nav>
+      )}
       <main className="shell-main">
         {children}
         {going && (
@@ -161,7 +156,6 @@ export default function AppShell({ children, banner = false }: { children: React
         )}
       </main>
       {more && <MoreSheet onClose={closeMore} />}
-      <ChallengeToast />
     </div>
   );
 }

@@ -22,7 +22,7 @@ test('first /api/me sets a signed cs_anon cookie and reports free usage', async 
   const body = await r.json();
   assert.equal(body.user, null);
   assert.equal(body.pro, false);
-  assert.deepEqual(body.limits, { screenshot: 3, analysis: 1, challenge: 5, puzzle: 5 });
+  assert.deepEqual(body.limits, { screenshot: 30, analysis: 1, challenge: 5, puzzle: 100 });
   assert.deepEqual(body.usage, { screenshot: 0, analysis: 0, challenge: 0, puzzle: 0 });
   assert.match(body.resetsAt, /T00:00:00\.000Z$/);
 });

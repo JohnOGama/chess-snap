@@ -2,6 +2,8 @@
 export const SITE = {
   name: 'Chess Snap',
   operator: 'the Chess Snap owner', // your legal name or company
-  contact: 'support@example.com', // an inbox you read
-  updated: 'December 30, 2026',
+  contact: 'ogamajohnd@gmail.com', // support and feature requests
+  updated: 'January 1, 2027',
+  /** A tip page (Ko-fi, Buy Me a Coffee, a GCash link…). Empty hides every "Support Chess Snap" link. */
+  support: '',
 };

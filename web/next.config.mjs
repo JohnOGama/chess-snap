@@ -15,9 +15,10 @@ if (!/^https?:\/\/[^/]/.test(api)) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // The app used to live at /try; keep old links working.
+  // One page now: the app is at /. Old addresses (the app at /try and /play; profile, friends and online
+  // games, which are switched off) land there.
   async redirects() {
-    return [{ source: '/try', destination: '/play', permanent: true }];
+    return ['/try', '/play', '/pricing', '/profile/:path*', '/friends/:path*', '/game/:path*'].map((source) => ({ source, destination: '/', permanent: false }));
   },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];

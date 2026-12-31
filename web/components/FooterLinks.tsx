@@ -1,13 +1,14 @@
 import Link from 'next/link';
+import { SITE } from '../lib/site';
 
 export default function FooterLinks() {
   return (
     <span className="foot-links">
-      <Link href="/pricing">Pricing</Link>
       <Link href="/terms">Terms</Link>
       <Link href="/privacy">Privacy</Link>
-      <Link href="/refunds">Refunds</Link>
       <Link href="/licenses">Licences</Link>
+      {SITE.support && <a href={SITE.support} target="_blank" rel="noreferrer">Support Chess Snap</a>}
+      <a href={`mailto:${SITE.contact}?subject=${encodeURIComponent('Chess Snap feature request')}`}>Request a feature</a>
     </span>
   );
 }
