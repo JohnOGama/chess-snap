@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { boot, visitor as makeVisitor } from './helpers.mjs';
+import { FREE_PUZZLES } from '../dist/usage/usage.service.js';
 
 let api;
 before(async () => (api = await boot()));
@@ -65,7 +66,7 @@ test('the 10th day reports the milestone once', async () => {
 test('the browser sends its own date; one too far from today is ignored', async () => {
   const v = visitor();
   assert.deepEqual(await v.json('GET', `/api/streak?day=${today()}`), {
-    current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, tries: 0, playedToday: false, skipsLeft: 0,
+    current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, tries: 0, playedToday: false, skipsLeft: 0, puzzleRating: null,
   });
   assert.equal((await v.json('POST', '/api/streak/loss?day=2001-01-01')).current, 1);
   const s = await v.json('GET', `/api/streak?day=${today()}`);
@@ -78,12 +79,12 @@ test('an unknown result is refused', async () => {
 
 test('visitors start up to the daily cap of puzzles, then get 402', async () => {
   const v = visitor();
-  for (let i = 0; i < 100; i++) assert.equal((await v.call('POST', '/api/puzzles/start')).status, 201);
+  for (let i = 0; i < FREE_PUZZLES; i++) assert.equal((await v.call('POST', '/api/puzzles/start')).status, 201);
   const r = await v.call('POST', '/api/puzzles/start');
   assert.equal(r.status, 402);
   const body = await r.json();
-  assert.deepEqual([body.code, body.feature, body.limit], ['limit', 'puzzle', 100]);
-  assert.equal((await v.json('GET', '/api/me')).usage.puzzle, 100);
+  assert.deepEqual([body.code, body.feature, body.limit], ['limit', 'puzzle', FREE_PUZZLES]);
+  assert.equal((await v.json('GET', '/api/me')).usage.puzzle, FREE_PUZZLES);
 });
 
 test('solved puzzles are listed once each', async () => {
@@ -102,7 +103,7 @@ await v.call('POST', '/api/streak/win');
   await v.call('POST', '/api/puzzles/p1/solved');
   const link = await api.magicLink(`streak-${Date.now()}@example.com`);
   await v.call('GET', new URL(link).pathname + new URL(link).search);
-  assert.deepEqual(await v.json('GET', '/api/streak'), { current: 1, best: 1, games: 2, mates: 2, puzzles: 0, solved: 0, tries: 0, playedToday: true, skipsLeft: 3 });
+  assert.deepEqual(await v.json('GET', '/api/streak'), { current: 1, best: 1, games: 2, mates: 2, puzzles: 0, solved: 0, tries: 0, playedToday: true, skipsLeft: 3, puzzleRating: null });
   assert.deepEqual((await v.json('GET', '/api/puzzles')).solved, ['p1']);
 });
 
@@ -114,7 +115,7 @@ test('stats count every game and puzzle, and how many ended in your checkmate or
   await v.call('POST', '/api/streak/win?kind=puzzle');
   await v.call('POST', '/api/streak/loss?kind=puzzle');
   const s = await v.json('GET', '/api/streak');
-  assert.deepEqual(s, { current: 1, best: 1, games: 3, mates: 1, puzzles: 2, solved: 1, tries: 0, playedToday: true, skipsLeft: 3 });
+  assert.deepEqual(s, { current: 1, best: 1, games: 3, mates: 1, puzzles: 2, solved: 1, tries: 0, playedToday: true, skipsLeft: 3, puzzleRating: null });
   assert.equal((await v.call('POST', '/api/streak/win?kind=chess960')).status, 400);
 });
 

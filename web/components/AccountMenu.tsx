@@ -34,7 +34,7 @@ export default function AccountMenu() {
   const initial = (me.user.name || me.user.email).trim()[0]?.toUpperCase() ?? '?';
   return (
     <span className="account-menu" ref={ref}>
-      {me.pro && <span className="pro-chip">Pro</span>}
+      {me.pro && <span className="pro-chip">Unlocked</span>}
       <button className="avatar" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen(!open)}>
         {initial}
       </button>

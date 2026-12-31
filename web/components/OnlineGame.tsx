@@ -10,7 +10,7 @@ import { shareUrl, TIERS } from '../lib/progress';
 import { useSettings } from '../lib/settings';
 import { playMove } from '../lib/sound';
 import { refreshFriends, shareLink } from '../lib/useFriends';
-import { useMarks } from '../lib/useMarks';
+import { ARROWS, useMarks } from '../lib/useMarks';
 import { useMoveQuality } from '../lib/useMoveQuality';
 import { refreshProgress } from '../lib/useProgress';
 import { kingStyles, outcome, type Outcome } from '../lib/kings';
@@ -230,6 +230,7 @@ export default function OnlineGame({ id }: { id: string }) {
             position: viewing ? history[ply].before : chess.fen(),
             boardOrientation: orientation,
             squareStyles: { ...styles, ...marks.styles },
+            arrowOptions: ARROWS,
             onSquareRightClick: ({ square }) => marks.toggle(square),
             // Looking back at an earlier move, pieces stay put; a click returns to the game.
             canDragPiece: ({ piece }) => !viewing && myTurn && piece.pieceType[0] === g.you,

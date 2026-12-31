@@ -4,11 +4,19 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import PageNav from '../../components/PageNav';
 import { authClient } from '../../lib/auth-client';
-import { useMe } from '../../lib/useMe';
+import { UNLOCK } from '../../lib/site';
+import { useMe, type Me } from '../../lib/useMe';
 import { signOutDevice, signOutOthers, useSessions } from '../../lib/useSessions';
 import FooterLinks from '../../components/FooterLinks';
 
 const date = (d: string | Date) => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+/** The Plan row: unlocked, on the trial (until when), or free after it. */
+function plan(me: Me) {
+  if (me.pro) return 'Unlocked';
+  if (me.plan === 'trial' && me.trialUntil) return `Free trial until ${date(me.trialUntil)}`;
+  return `Free: ${me.limits.screenshot} screenshots a day`;
+}
 
 /** "Chrome on Windows" from a user agent, good enough to tell devices apart. */
 function device(ua?: string | null) {
@@ -47,23 +55,17 @@ export default function Account() {
   return (
     <main className="app narrow">
       <PageNav />
-      {justBought && me?.pro && <p className="notice" role="status">You're on Pro. Thanks for supporting Chess Snap.</p>}
+      {justBought && me?.pro && <p className="notice" role="status">Chess Snap is unlocked. Thanks for supporting it.</p>}
       <section className="card-panel">
         <h2>Account</h2>
         <dl className="facts">
           <dt>Email</dt>
           <dd>{me?.user?.email ?? '…'}</dd>
           <dt>Plan</dt>
-          <dd>{me ? (me.pro ? 'Pro' : 'Free') : '…'}</dd>
-          {me?.pro && me.proUntil && (
-            <>
-              <dt>{me.proRenews ? 'Renews on' : 'Pro until'}</dt>
-              <dd>{date(me.proUntil)}{me.proRenews ? '' : ', then back to Free'}</dd>
-            </>
-          )}
+          <dd>{me ? plan(me) : '…'}</dd>
           <dt>Today</dt>
           <dd>
-            {me ? `${me.usage.screenshot} screenshots read` : '…'}
+            {me ? `${me.usage.screenshot} screenshot${me.usage.screenshot === 1 ? "" : "s"} read` : "…"}
           </dd>
         </dl>
         <div className="row">
@@ -72,11 +74,13 @@ export default function Account() {
               onClick={async () => {
                 setPortalError(null);
                 const { error } = await authClient.customer.portal();
-                if (error) setPortalError(error.message ?? 'Could not open subscription settings. Try again.');
+                if (error) setPortalError(error.message ?? 'Could not open your receipts. Try again.');
               }}
             >
-              Manage subscription
+              Receipts
             </button>
+          ) : me ? (
+            <Link href="/pricing" className="pill dark-solid">Unlock for {UNLOCK.price}</Link>
           ) : null}
         </div>
         {portalError && <p className="error" role="alert">{portalError}</p>}

@@ -2,7 +2,7 @@ import { Controller, Get, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { LIMITS, UsageService, resetsAt } from '../usage/usage.service.js';
 import { claimSync, syncPro, testMode } from './pro.js';
-import { resolveSubject } from './subject.js';
+import { puzzleLimit, resolveSubject, screenshotLimit } from './subject.js';
 
 @Controller('me')
 export class MeController {
@@ -20,8 +20,11 @@ export class MeController {
       pro: who.pro,
       proUntil: who.proUntil,
       proRenews: who.proRenews,
+      plan: who.plan,
+      founder: who.founder,
+      trialUntil: who.trialUntil,
       usage: await this.usage.today(who.subject),
-      limits: LIMITS,
+      limits: { ...LIMITS, screenshot: screenshotLimit(who.plan), puzzle: puzzleLimit(who.plan) },
       resetsAt: resetsAt(new Date()),
       testMode: testMode(),
     };

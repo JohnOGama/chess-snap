@@ -2,7 +2,7 @@ import { checkout, polar, portal, webhooks } from '@polar-sh/better-auth';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { magicLink } from 'better-auth/plugins';
-import { onStateChanged, polarClient } from '../account/pro.js';
+import { onOrderChanged, onStateChanged, polarClient } from '../account/pro.js';
 import { migrate, pool } from '../db.js';
 import { sendMagicLink } from './email.js';
 
@@ -24,7 +24,8 @@ if (polarClient) {
       use: [
         checkout({
           products: [
-            { productId: env.POLAR_PRODUCT_MONTHLY_ID!, slug: 'pro-monthly' },
+            // One-time ₱99 unlock; there is no subscription any more.
+            { productId: env.POLAR_PRODUCT_LIFETIME_ID!, slug: 'unlock' },
           ],
           successUrl,
           authenticatedUsersOnly: true,
@@ -33,6 +34,8 @@ if (polarClient) {
         webhooks({
           secret: env.POLAR_WEBHOOK_SECRET!,
           onCustomerStateChanged: onStateChanged,
+          onOrderPaid: onOrderChanged,
+          onOrderRefunded: onOrderChanged,
         }),
       ],
     }),

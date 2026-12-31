@@ -1,8 +1,8 @@
 import { BadRequestException, Controller, Get, HttpException, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { resolveSubject } from '../account/subject.js';
+import { puzzleLimit, resolveSubject } from '../account/subject.js';
 import { UsageService } from '../usage/usage.service.js';
-import { addTry, dayFrom, getStreak, KINDS, markSolved, record, RESULTS, solvedPuzzles, type Kind, type Result } from './progress.js';
+import { addTry, dayFrom, getStreak, KINDS, markSolved, puzzleRatingFrom, record, RESULTS, solvedPuzzles, type Kind, type Result } from './progress.js';
 
 @Controller('streak')
 export class StreakController {
@@ -26,10 +26,11 @@ export class StreakController {
     @Param('result') result: string,
     @Query('kind') kind = 'game',
     @Query('day') day?: string,
+    @Query('rating') rating?: string,
   ) {
     if (!RESULTS.includes(result as Result)) throw new BadRequestException('Result must be win, loss or draw.');
     if (!KINDS.includes(kind as Kind)) throw new BadRequestException('Kind must be game or puzzle.');
-    return record((await resolveSubject(req, res)).subject, result as Result, kind as Kind, dayFrom(day));
+    return record((await resolveSubject(req, res)).subject, result as Result, kind as Kind, dayFrom(day), puzzleRatingFrom(rating));
   }
 }
 
@@ -45,9 +46,9 @@ export class PuzzlesController {
   /** Counts one puzzle toward the daily limit before it is shown. */
   @Post('start')
   async start(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const { subject, pro } = await resolveSubject(req, res);
-    const r = await this.usage.reserve(subject, 'puzzle', pro);
-    if (!r.ok) throw new HttpException({ code: 'limit', feature: 'puzzle', limit: r.limit, used: r.used, resetsAt: r.resetsAt }, 402);
+    const { subject, pro, plan } = await resolveSubject(req, res);
+    const r = await this.usage.reserve(subject, 'puzzle', pro, new Date(), puzzleLimit(plan));
+    if (!r.ok) throw new HttpException({ code: 'limit', feature: 'puzzle', plan, limit: r.limit, used: r.used, resetsAt: r.resetsAt }, 402);
     return { used: r.used, limit: r.limit };
   }
 

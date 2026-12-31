@@ -1,5 +1,6 @@
 import { createPolarCore } from '@polar-sh/sdk/2026-10';
 import { getStateExternalCustomers } from '@polar-sh/sdk/2026-10/services/customers';
+import { listOrders } from '@polar-sh/sdk/2026-10/services/orders';
 import { pool } from '../db.js';
 
 export const polarClient = process.env.POLAR_ACCESS_TOKEN
@@ -17,12 +18,27 @@ export const testMode = (env: NodeJS.ProcessEnv = process.env) => !!env.POLAR_AC
  * `revoke` stores the value as given (Polar's current state is the truth, e.g. a refund).
  */
 export async function setProUntil(userId: string, until: Date | null, revoke = false): Promise<void> {
+  // The first unlock takes the next founding number; it is never given again or taken back (a refund only hides it).
+  const founder = `founder_no = CASE WHEN $2::timestamptz >= $3::timestamptz THEN COALESCE(founder_no, nextval('founder_seq')) ELSE founder_no END`;
   await pool.query(
     revoke
-      ? `UPDATE "user" SET pro_until = $2 WHERE id = $1`
-      : `UPDATE "user" SET pro_until = GREATEST(pro_until, $2) WHERE id = $1`,
-    [userId, until],
+      ? `UPDATE "user" SET pro_until = $2, ${founder} WHERE id = $1`
+      : `UPDATE "user" SET pro_until = GREATEST(pro_until, $2), ${founder} WHERE id = $1`,
+    [userId, until, LIFETIME],
   );
+}
+
+/** Days of full screenshot reading a new account gets, counted from when it was made. */
+export const TRIAL_DAYS = 14;
+/** pro_until for the one-time unlock: it never ends. */
+export const LIFETIME = new Date('9999-12-31T00:00:00.000Z');
+
+/** A paid one-time unlock order means Pro for good; otherwise the subscriptions decide (kept for any old monthly ones). */
+export function proUntil(
+  state: { active_subscriptions: { current_period_end: string | Date }[] },
+  paid: { items: unknown[] },
+): Date | null {
+  return paid.items.length ? LIFETIME : untilFromState(state);
 }
 
 /** Latest period end of the active subscriptions in a Polar customer state, or null. */
@@ -52,7 +68,12 @@ export async function syncPro(userId: string, client = polarClient): Promise<voi
   if (!client) return;
   try {
     const state = await getStateExternalCustomers(client)(userId);
-    await setProUntil(userId, untilFromState(state), true);
+    const product = process.env.POLAR_PRODUCT_LIFETIME_ID;
+    // A refunded order leaves 'paid', so a refund takes the unlock back on the next sync.
+    const paid = product
+      ? await listOrders(client)({ external_customer_id: userId, product_id: product, status: 'paid', limit: 1 })
+      : { items: [] };
+    await setProUntil(userId, proUntil(state, paid), true);
     await pool.query(`UPDATE "user" SET pro_renews = $2 WHERE id = $1`, [userId, renewsFromState(state)]);
   } catch (e) {
     if ((e as { statusCode?: number }).statusCode === 404) return setProUntil(userId, null, true);
@@ -67,4 +88,9 @@ export async function syncPro(userId: string, client = polarClient): Promise<voi
  */
 export async function onStateChanged({ data }: { data: { external_id?: string | null } }): Promise<void> {
   if (data.external_id) await syncPro(data.external_id);
+}
+
+/** order.paid / order.refunded: a one-time unlock may not change the customer state, so sync on orders too. */
+export async function onOrderChanged({ data }: { data: { customer?: { external_id?: string | null } | null } }): Promise<void> {
+  if (data.customer?.external_id) await syncPro(data.customer.external_id);
 }

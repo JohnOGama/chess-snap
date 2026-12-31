@@ -46,3 +46,35 @@ export function streakNote(p: { current: number; best: number; playedToday: bool
   if (p.playedToday) return `${days}. Today counts. Best ${p.best}.`;
   return `${days}. Play today to keep it: ${p.skipsLeft} ${p.skipsLeft === 1 ? 'skip' : 'skips'} left. Best ${p.best}.`;
 }
+
+/** One challenge position and how you did on it: `wins` of `attempts` finished games, `last` played. */
+export interface Challenge {
+  fen: string;
+  attempts: number;
+  wins: number;
+  last: number;
+}
+
+const START_POSITION = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+
+/**
+ * Challenges from history: games against the computer from any position but the start (screenshots,
+ * shared links, created puzzles), grouped by position, newest first. An attempt is a finished game,
+ * a win counts it solved. Totals: every attempt, every win, and positions won at least once.
+ */
+export function challengeStats(games: { kind: string; fen: string; result: string; at: number }[]) {
+  const byFen = new Map<string, Challenge>();
+  for (const g of games) {
+    // The move counters (last two fields) don't change the position.
+    const key = g.fen.split(' ').slice(0, 4).join(' ');
+    if (g.kind !== 'computer' || key === START_POSITION) continue;
+    const c = byFen.get(key) ?? { fen: g.fen, attempts: 0, wins: 0, last: 0 };
+    c.attempts++;
+    if (g.result === 'win') c.wins++;
+    if (g.at > c.last) c.last = g.at;
+    byFen.set(key, c);
+  }
+  const list = [...byFen.values()].sort((a, b) => b.last - a.last);
+  const sum = (f: (c: Challenge) => number) => list.reduce((n, c) => n + f(c), 0);
+  return { list, attempts: sum((c) => c.attempts), wins: sum((c) => c.wins), solved: sum((c) => (c.wins ? 1 : 0)) };
+}

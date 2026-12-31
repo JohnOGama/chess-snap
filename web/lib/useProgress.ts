@@ -1,5 +1,6 @@
 'use client';
 
+import type { Plan } from './useMe';
 import { cached } from './cache';
 import { localDay } from './progress';
 
@@ -18,6 +19,8 @@ export interface Progress {
   solved: number;
   /** Challenges started (each new position or restart); `mates` are the ones completed. */
   tries: number;
+  /** Elo from puzzle results; null until the first rated puzzle. */
+  puzzleRating: number | null;
 }
 
 const getJson = <T,>(url: string) => async (): Promise<T | null> => {
@@ -53,8 +56,9 @@ export async function tryChallenge() {
  * Records a finished game or puzzle once (stats, and today for the day streak). Returns the milestone reached (10, 20, …) or null.
  * A failed request changes nothing on screen: the streak is display only, the API keeps the count.
  */
-export async function recordResult(result: 'win' | 'loss' | 'draw', kind: 'game' | 'puzzle'): Promise<number | null> {
-  const r = await fetch(`/api/streak/${result}?kind=${kind}&day=${localDay()}`, { method: 'POST' }).catch(() => null);
+export async function recordResult(result: 'win' | 'loss' | 'draw', kind: 'game' | 'puzzle', rating?: number): Promise<number | null> {
+  // A puzzle sends its own rating, which moves your puzzle rating.
+  const r = await fetch(`/api/streak/${result}?kind=${kind}&day=${localDay()}${rating ? `&rating=${rating}` : ''}`, { method: 'POST' }).catch(() => null);
   const body = r?.ok ? await r.json() : null;
   progressCache.refresh();
   return body?.milestone ?? null;
@@ -67,7 +71,7 @@ export async function markSolved(id: string) {
 }
 
 /** Counts one puzzle toward today's limit. Returns the 402 body when the limit is reached. */
-export async function startPuzzle(): Promise<{ limit: number; resetsAt: string } | null> {
+export async function startPuzzle(): Promise<{ limit: number; resetsAt: string; plan?: Plan } | null> {
   const r = await fetch('/api/puzzles/start', { method: 'POST' }).catch(() => null);
   if (r?.status === 402) return r.json();
   return null;

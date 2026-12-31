@@ -2,13 +2,13 @@
 
 Saw a chess puzzle on Facebook? Screenshot it, drop or paste it on the board, and see the winning moves.
 
-One page, free for everyone:
+One page, free to start:
 
 - **Snap a puzzle**: upload, drop or Ctrl+V a screenshot. A clean read opens the board at once, with **Show the answer** ("Mate in 2" and every move) or play it out against the computer. Unsure squares open the editor first.
-- **Play the computer**: a full game from the starting position, four strengths, move ratings and a game report.
+- **vs Computer**: a full game from the starting position, four strengths, move ratings and a game report.
 - **Play puzzles**: 1,000 puzzles from the Lichess database in five levels, Pawn to Queen, on a 3D trail.
 
-No account is needed. Signing in (Google or an email link) saves your progress on every device. An optional tip link lets people support the site; tips buy nothing.
+No account is needed. Signing in (an email link) saves your progress on every device and starts a 14-day trial of everything; after it, a one-time ₱99 unlock keeps it.
 
 - `api/` NestJS: finds the board in the image and reads the pieces with plain image processing (no outside service or API key), plus accounts, daily caps and progress.
 - `web/` Next.js: the page, the editor, the game and the puzzles. Stockfish runs in the browser.
@@ -32,13 +32,13 @@ Open http://localhost:3000 (the API runs on port 3001). The API creates its tabl
 
 `npm run build -w web` makes the production build. `API_URL` must be set at build time (the web app proxies `/api/*` to it).
 
-## Free, with caps against abuse
+## Free, trial and unlock
 
-Everything is free. Daily caps per visitor or account (UTC day) only stop scripts: 30 screenshots and 100 puzzles (`LIMITS` in `api/src/usage/usage.service.ts`). Visitors who are not signed in are counted by a signed cookie; signing in moves their progress to the account.
+vs Computer and Create a puzzle are free. Signed out: 3 screenshots and 5 puzzles a day (`FREE_SCREENSHOTS`, `FREE_PUZZLES`), no profile. An account's first 14 days (`TRIAL_DAYS`): 30 screenshots and 100 puzzles a day (`LIMITS` in `api/src/usage/usage.service.ts`) and the profile. After that it is back to the signed-out amounts unless the account paid the one-time ₱99 unlock, which is never refused. Visitors who are not signed in are counted by a signed cookie; signing in moves their progress to the account.
 
 To show the tip link, put its address (Ko-fi, Buy Me a Coffee, a GCash page…) in `support` in `web/lib/site.ts`. Empty hides it.
 
-Pro (a Polar subscription) is switched off: `/pricing` redirects home and nothing links to it. The code is kept; leave `POLAR_ACCESS_TOKEN` unset so payments stay off.
+The unlock is a one-time Polar product priced ₱99 (PHP as the organization's default currency). Put its ID in `POLAR_PRODUCT_LIFETIME_ID`, and turn on the `order.paid`, `order.refunded` and `customer.state_changed` webhooks to `https://<your-site>/api/auth/polar/webhooks`. Without `POLAR_ACCESS_TOKEN` there is no checkout, and the trial and free limits still apply.
 
 ## Setup before launch
 

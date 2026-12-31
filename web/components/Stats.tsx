@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useHistory } from '../lib/history';
 import { LEVELS, type Puzzle } from '../lib/puzzleLevels';
-import { localDay, percent, streakNote, TIERS } from '../lib/progress';
+import Link from 'next/link';
+import { challengeStats, localDay, percent, streakNote, TIERS } from '../lib/progress';
 import { useProgress, useSolved } from '../lib/useProgress';
 import StreakBadge from './StreakBadge';
 
@@ -12,16 +13,33 @@ const FILES = 'abcdefgh';
 export const FLAME =
   'M12 2c1 3.5-1.5 5-1.5 8 0 1.4 1 2.5 2.2 2.5 1.6 0 2.3-1.4 2-3.3C17.4 11 19 13.4 19 16a7 7 0 0 1-14 0c0-4.6 4.5-7 7-14z';
 
-/** Your streak and stats (zeros until they load) and the next badge to earn. */
-function useStreak() {
-  const p = useProgress();
-  const s = p ?? { current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, playedToday: false, skipsLeft: 0 };
-  return { s, next: TIERS.find((t) => t.at > s.best) };
+export interface StreakStats {
+  current: number;
+  best: number;
+  games: number;
+  mates: number;
+  puzzles: number;
+  solved: number;
+  playedToday: boolean;
+  skipsLeft: number;
+  /** Elo from puzzle results; null until the first rated puzzle. */
+  puzzleRating: number | null;
 }
 
-/** The streak, how close the next badge is, and the checkmate and puzzle percentages. */
+/** Your streak and stats (zeros until they load). */
+export function useStreak(): StreakStats {
+  return useProgress() ?? { current: 0, best: 0, games: 0, mates: 0, puzzles: 0, solved: 0, playedToday: false, skipsLeft: 0, puzzleRating: null };
+}
+
+/** Your streak card. */
 export function StreakCard() {
-  const { s, next } = useStreak();
+  const s = useStreak();
+  return <StreakView s={s} note={streakNote(s)} />;
+}
+
+/** The streak, how close the next badge is, and the checkmate and puzzle percentages (yours or a shared profile's). */
+export function StreakView({ s, note }: { s: StreakStats; note: string }) {
+  const next = TIERS.find((t) => t.at > s.best);
   return (
     <section className={`card streak-card${s.current ? ' hot' : ''}`}>
       <div className="streak-now">
@@ -31,7 +49,7 @@ export function StreakCard() {
         <b>{s.current}</b>
         <span>day streak</span>
       </div>
-      <p className="muted">{streakNote(s)}</p>
+      <p className="muted">{note}</p>
 
       {next && (
         <div className="next-badge">
@@ -71,13 +89,92 @@ export function StreakCard() {
   );
 }
 
+/** A position as a small picture: the board part of a FEN, white at the bottom. */
+function FenMini({ fen }: { fen: string }) {
+  const cells = fen.split(' ')[0].replace(/\d/g, (n) => '.'.repeat(Number(n))).replace(/\//g, '');
+  return (
+    <div className="fen-mini" aria-hidden>
+      {[...cells].map((c, i) => (
+        <span key={i} className={(Math.floor(i / 8) + (i % 8)) % 2 ? 'dk' : 'lt'}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {c !== '.' && <img src={`/sets/cburnett/${c === c.toUpperCase() ? 'w' : 'b'}${c.toUpperCase()}.svg`} alt="" />}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Challenges (screenshots, shared and created puzzles, counted from history): the overall solve rate,
+ * then every position with its attempts, wins and own percentage, newest first.
+ */
+export function ChallengesCard() {
+  return <ChallengesView games={useHistory()} mine />;
+}
+
+/** `mine`: your own (Play again); else a shared profile's, whose positions a visitor can try. */
+export function ChallengesView({ games, mine }: { games: Parameters<typeof challengeStats>[0]; mine?: boolean }) {
+  const c = challengeStats(games);
+  const rate = percent(c.wins, c.attempts);
+  return (
+    <section className="card challenges-card">
+      <h2>Screenshot challenges</h2>
+      <div className="challenge-total">
+        <b>{rate}%</b>
+        <span>
+          solved overall: {c.wins} {c.wins === 1 ? 'win' : 'wins'} in {c.attempts} {c.attempts === 1 ? 'attempt' : 'attempts'}, {c.solved} of {c.list.length} {c.list.length === 1 ? 'position' : 'positions'} solved
+        </span>
+      </div>
+      <span className="level-progress">
+        <i style={{ width: `${rate}%` }} />
+      </span>
+      {c.list.length ? (
+        <ul className="challenge-list">
+          {c.list.map((ch) => (
+            <li key={ch.fen}>
+              <FenMini fen={ch.fen} />
+              <div className="challenge-info">
+                <b className={ch.wins ? 'won' : undefined}>{ch.wins ? 'Solved' : 'Not solved yet'}</b>
+                <span className="muted small">
+                  {ch.wins} of {ch.attempts} {ch.attempts === 1 ? 'attempt' : 'attempts'} won · {new Date(ch.last).toLocaleDateString()}
+                </span>
+                <span className="level-progress">
+                  <i style={{ width: `${percent(ch.wins, ch.attempts)}%` }} />
+                </span>
+              </div>
+              <strong>{percent(ch.wins, ch.attempts)}%</strong>
+              <Link className="pill light" href={`/p?fen=${encodeURIComponent(ch.fen)}${mine ? '&again=1' : ''}`}>
+                {mine ? 'Play again' : 'Try it'}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">
+          {mine ? (
+            <>
+              Snap a screenshot and play it to the end: each one you finish shows here. <Link href="/">Snap one</Link>
+            </>
+          ) : (
+            'No screenshot challenges yet.'
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The last 64 days as a chessboard: one square a day, oldest at a8, today at h1. */
 export function DaysCard() {
-  const history = useHistory();
   // Counted from the game history, so nothing new is stored.
+  return <DaysView at={useHistory().map((g) => g.at)} />;
+}
+
+/** The days board from the times games were finished (milliseconds), in the viewer's own days. */
+export function DaysView({ at }: { at: number[] }) {
   const perDay = new Map<string, number>();
-  for (const g of history) {
-    const day = localDay(new Date(g.at));
+  for (const t of at) {
+    const day = localDay(new Date(t));
     perDay.set(day, (perDay.get(day) ?? 0) + 1);
   }
   const days = Array.from({ length: 64 }, (_, i) => {
@@ -90,7 +187,7 @@ export function DaysCard() {
   return (
     <section className="card days-card">
       <h2>Last 64 days</h2>
-      <div className="days-board" role="img" aria-label={`You played on ${played} of the last 64 days.`}>
+      <div className="days-board" role="img" aria-label={`Played on ${played} of the last 64 days.`}>
         {days.map(({ date, count }, i) => (
           <span
             key={i}
@@ -141,7 +238,8 @@ export function LevelsCard() {
 
 /** Every streak badge: earned ones in colour, the next one with how far along it is. */
 export function BadgesCard() {
-  const { s, next } = useStreak();
+  const s = useStreak();
+  const next = TIERS.find((t) => t.at > s.best);
   return (
     <section className="card">
       <h2>Streak badges</h2>

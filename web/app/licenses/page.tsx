@@ -68,7 +68,7 @@ const ITEMS = [
   },
   {
     name: 'Geist',
-    use: 'The typeface.',
+    use: 'The typeface, on the site and on profile cards (font files in web/assets/fonts).',
     authors: 'Vercel',
     licence: 'SIL Open Font License 1.1',
     links: [{ label: 'Source', href: 'https://github.com/vercel/geist-font' }],

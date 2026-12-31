@@ -64,5 +64,11 @@ export function visitor(api) {
     await call('GET', link.pathname + link.search);
     return (await json('GET', '/api/me')).user;
   };
-  return { call, json, signIn };
+  /** Sends a screenshot to /api/recognize as this browser. */
+  const upload = async (png) => {
+    const body = new FormData();
+    body.append('image', new Blob([png], { type: 'image/png' }), 'board.png');
+    return keep(await fetch(api.base + '/api/recognize', { method: 'POST', body, headers: { cookie: cookie() } }));
+  };
+  return { call, json, signIn, upload };
 }

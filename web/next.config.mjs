@@ -15,10 +15,12 @@ if (!/^https?:\/\/[^/]/.test(api)) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The profile card image (a server route) reads the API directly; no browser code may read this.
+  env: { API_ORIGIN: api },
   // One page now: the app is at /. Old addresses (the app at /try and /play; profile, friends and online
   // games, which are switched off) land there.
   async redirects() {
-    return ['/try', '/play', '/pricing', '/profile/:path*', '/friends/:path*', '/game/:path*'].map((source) => ({ source, destination: '/', permanent: false }));
+    return ['/try', '/play', '/friends/:path*', '/game/:path*'].map((source) => ({ source, destination: '/', permanent: false }));
   },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${api}/api/:path*` }];

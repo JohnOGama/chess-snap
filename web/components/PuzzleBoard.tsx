@@ -4,7 +4,7 @@ import { Chess, type Move, type Square } from 'chess.js';
 import { useEffect, useRef, useState } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { checkAnswer, type Puzzle } from '../lib/puzzleLevels';
-import { useMarks } from '../lib/useMarks';
+import { ARROWS, useMarks } from '../lib/useMarks';
 import { playMove, playWrong } from '../lib/sound';
 import { saveGame, uciOf } from '../lib/history';
 import { markSolved, recordResult } from '../lib/useProgress';
@@ -72,7 +72,7 @@ export default function PuzzleBoard({
   const miss = () => {
     if (missed.current) return;
     missed.current = true;
-    recordResult('loss', 'puzzle');
+    recordResult('loss', 'puzzle', puzzle.rating);
   };
 
   const tryMove = (from: Square, to: Square) => {
@@ -113,7 +113,7 @@ export default function PuzzleBoard({
         reason: missed.current ? 'solved with a miss' : 'solved',
         against: `Puzzle ${puzzle.rating}`,
       });
-      if (!missed.current) recordResult('win', 'puzzle').then(setMilestone);
+      if (!missed.current) recordResult('win', 'puzzle', puzzle.rating).then(setMilestone);
     } else {
       setState('reply');
       setTimeout(() => {
@@ -166,6 +166,7 @@ export default function PuzzleBoard({
               position: game.fen(),
               boardOrientation: side === 'w' ? 'white' : 'black',
               squareStyles: { ...styles, ...marks.styles },
+              arrowOptions: ARROWS,
               onSquareRightClick: ({ square }) => marks.toggle(square),
               arrows: hint ? [hint] : [],
               canDragPiece: ({ piece }) => state === 'play' && piece.pieceType[0] === side,

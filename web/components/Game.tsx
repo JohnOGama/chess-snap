@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { saveGame, uciOf } from '../lib/history';
 import { Chessboard, defaultPieces, type Arrow } from 'react-chessboard';
 import { bestMove, fromUci, LEVELS, type Level } from '../lib/engine';
-import { shareUrl } from '../lib/progress';
+import { sharePosition } from '../lib/share';
 import { QUALITY } from '../lib/moveQuality';
 import { useSettings } from '../lib/settings';
-import { useMarks } from '../lib/useMarks';
+import { ARROWS, useMarks } from '../lib/useMarks';
 import { useMoveQuality } from '../lib/useMoveQuality';
 import { playMove } from '../lib/sound';
 import { numbered, solve, type Answer } from '../lib/solve';
@@ -81,7 +81,8 @@ export interface Review {
   vs: 'computer' | 'friend';
 }
 
-export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: () => void; review?: Review }) {
+/** `shared`: opened from someone's link (/p), so the help line says it is their puzzle. */
+export default function Game({ fen, onEdit, review, shared }: { fen: string; onEdit?: () => void; review?: Review; shared?: boolean }) {
   const [game] = useState(() => {
     const chess = new Chess(fen);
     for (const uci of review?.moves ?? []) chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -292,6 +293,7 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
             position: viewing ? history[ply].before : withPremove(game, premove),
             boardOrientation: orientation,
             squareStyles: { ...styles, ...marks.styles },
+            arrowOptions: ARROWS,
             onSquareRightClick: ({ square }) => {
               if (rightCancelled.current) rightCancelled.current = false;
               else marks.toggle(square);
@@ -377,7 +379,11 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
       <aside>
         <header className="panel-head">
           <h2 aria-live="polite">{thinking ? 'Computer is thinking…' : status(game)}</h2>
-          {!review && !history.length && !answer && <p>Find the best move: play it on the board against the computer, or tap Show the answer.</p>}
+          {!review && !history.length && !answer && (
+            <p>
+              {shared && 'Someone shared this puzzle with you. '}Find the best move: play it on the board against the computer, or tap Show the answer.
+            </p>
+          )}
           {premove && (
             <p className="premove-note">
               Premove {premove.from} to {premove.to} plays after the computer's move. Click the board to cancel.
@@ -469,11 +475,7 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
                 className="tool-share"
                 title="A link anyone can open to play this position, no sign-in needed"
                 onClick={async () => {
-                  const url = shareUrl(location.origin, game.fen());
-                  if (navigator.share) {
-                    await navigator.share({ title: 'Chess Snap position', url }).catch(() => {});
-                  } else {
-                    await navigator.clipboard.writeText(url);
+                  if (await sharePosition(game.fen(), 'Chess Snap position')) {
                     setLinkCopied(true);
                     setTimeout(() => setLinkCopied(false), 2000);
                   }
@@ -503,6 +505,9 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
             title="Start this position again"
             disabled={!history.length}
             onClick={() => {
+              // Restarting an unfinished game against the computer is a failed attempt (see challengeStats).
+              if (!recorded.current && vs === 'computer')
+                saveGame({ kind: vs, fen, moves: history.map(uciOf), you, result: 'loss', reason: 'restarted', against: `Computer · ${level.name}` });
               tryChallenge();
               game.load(fen);
               recorded.current = false;

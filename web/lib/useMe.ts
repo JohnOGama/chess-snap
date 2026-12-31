@@ -3,6 +3,14 @@
 import { cached } from './cache';
 
 export type Feature = 'screenshot' | 'analysis' | 'challenge' | 'puzzle';
+/** anon: signed out; trial: an account's first 14 days; free: trial over, not unlocked; pro: unlocked. */
+export type Plan = 'anon' | 'trial' | 'free' | 'pro';
+
+/** Trial and unlocked get everything (profile, no daily limits); signed out and after the trial get the free amounts. */
+export const fullPlan = (plan?: Plan) => plan === 'trial' || plan === 'pro';
+
+/** Whole days left until an ISO time, rounded up, at least 1. */
+export const daysLeft = (until: string) => Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 86_400_000));
 
 export interface Me {
   /** `joined` is when the account was made (ISO); `image` the Google picture, if any. */
@@ -10,6 +18,11 @@ export interface Me {
   pro: boolean;
   proUntil: string | null;
   proRenews: boolean;
+  plan: Plan;
+  /** Founding member number, only while unlocked. */
+  founder: number | null;
+  /** When the free trial ends (ISO); null signed out. */
+  trialUntil: string | null;
   usage: Record<Feature, number>;
   limits: Record<Feature, number>;
   resetsAt: string;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { defaultArrowOptions } from 'react-chessboard';
 
 /** Red, like a marked square on chess.com or lichess. */
 const MARK = { backgroundColor: 'rgba(235, 97, 80, 0.85)' };
@@ -18,3 +19,6 @@ export function useMarks() {
     styles: Object.fromEntries(marks.map((s) => [s, MARK])) as Record<string, React.CSSProperties>,
   };
 }
+
+/** Right-drag arrows: nothing shows while dragging, the arrow appears when the button is released. */
+export const ARROWS = { ...defaultArrowOptions, activeOpacity: 0 };

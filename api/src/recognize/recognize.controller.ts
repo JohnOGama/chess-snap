@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { resolveSubject } from '../account/subject.js';
+import { resolveSubject, screenshotLimit } from '../account/subject.js';
 import { UsageService } from '../usage/usage.service.js';
 import { RecognizeService } from './recognize.service.js';
 
@@ -29,11 +29,11 @@ export class RecognizeController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Send an image in the "image" field.');
-    const { subject, pro } = await resolveSubject(req, res);
+    const { subject, pro, plan } = await resolveSubject(req, res);
     const now = new Date(); // release must hit the same UTC day as the reservation
-    const r = await this.usage.reserve(subject, 'screenshot', pro, now);
+    const r = await this.usage.reserve(subject, 'screenshot', pro, now, screenshotLimit(plan));
     if (!r.ok) {
-      throw new HttpException({ code: 'limit', feature: 'screenshot', limit: r.limit, used: r.used, resetsAt: r.resetsAt }, 402);
+      throw new HttpException({ code: 'limit', feature: 'screenshot', plan, limit: r.limit, used: r.used, resetsAt: r.resetsAt }, 402);
     }
     try {
       return await this.service.recognize(file.buffer);

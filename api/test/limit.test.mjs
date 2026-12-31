@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
 import { boot } from './helpers.mjs';
-import { LIMITS, UsageService } from '../dist/usage/usage.service.js';
+import { FREE_SCREENSHOTS, UsageService } from '../dist/usage/usage.service.js';
 
 const sample = await readFile(new URL('./sample.png', import.meta.url));
 const blank = await sharp({ create: { width: 400, height: 400, channels: 3, background: '#888' } }).png().toBuffer();
@@ -36,14 +36,14 @@ function visitor() {
 test('the read after the daily cap is refused with 402', async () => {
   const v = visitor();
   await v.me();
-  // Fill all but one of today's reads directly, so the test does not read the board 30 times.
+  // Fill all but one of today's reads directly, so the test reads the board only twice.
   const usage = new UsageService();
-  for (let i = 0; i < LIMITS.screenshot - 1; i++) await usage.reserve(v.subject(), 'screenshot', false);
+  for (let i = 0; i < FREE_SCREENSHOTS - 1; i++) await usage.reserve(v.subject(), 'screenshot', false);
   assert.equal((await v.upload(sample)).status, 201);
   const r = await v.upload(sample);
   assert.equal(r.status, 402);
   const { code, feature, limit, used, resetsAt } = await r.json();
-  assert.deepEqual({ code, feature, limit, used }, { code: 'limit', feature: 'screenshot', limit: LIMITS.screenshot, used: LIMITS.screenshot });
+  assert.deepEqual({ code, feature, limit, used }, { code: 'limit', feature: 'screenshot', limit: FREE_SCREENSHOTS, used: FREE_SCREENSHOTS });
   assert.match(resetsAt, /T00:00:00\.000Z$/);
 });
 

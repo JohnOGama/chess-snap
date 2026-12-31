@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { LEVELS, nextPuzzle, UNLOCK_AFTER, unlocked, type Puzzle } from '../lib/puzzleLevels';
 import { startPuzzle, useSolved } from '../lib/useProgress';
 import { useUnlockAll } from '../lib/debug';
-import { useMe } from '../lib/useMe';
+import { useMe, type Plan } from '../lib/useMe';
 import LimitCard from './LimitCard';
 import Link from 'next/link';
 import PuzzleBoard from './PuzzleBoard';
@@ -20,7 +20,7 @@ export default function Puzzles() {
   const [lists, setLists] = useState<Puzzle[][] | null>(null);
   const [level, setLevel] = useState(0);
   const [current, setCurrent] = useState<number | null>(null);
-  const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
+  const [limit, setLimit] = useState<{ limit: number; resetsAt: string; plan?: Plan } | null>(null);
   const solved = useSolved() ?? [];
   const { me, refresh } = useMe();
   const [allOpen] = useUnlockAll();
@@ -100,7 +100,7 @@ export default function Puzzles() {
   );
   const limitCard = (
     <>
-      {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} what="puzzles" />}
+      {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} what="puzzles" plan={limit.plan} />}
       {/* Signed out, after the first finished puzzle: playing goes on, but say the progress lives only in this browser. */}
       {me && !me.user && solved.length > 0 && (
         <p className="save-warning" role="note">

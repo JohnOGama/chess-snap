@@ -3,7 +3,8 @@
 import type { Square } from 'chess.js';
 import { useEffect, useState } from 'react';
 import { Chessboard, defaultPieces } from 'react-chessboard';
-import { problemWith, rotate, START, type Pieces, type Turn } from '../lib/position';
+import { problemWith, rotate, START, toFen, type Pieces, type Turn } from '../lib/position';
+import { sharePosition } from '../lib/share';
 import { playMove } from '../lib/sound';
 
 const PALETTE = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -18,11 +19,15 @@ interface Props {
   onChange: (pieces: Pieces) => void;
   onTurn: (turn: Turn) => void;
   onPlay: () => void;
+  /** Making a puzzle from an empty board: the panel says so. */
+  create?: boolean;
+  /** Shows an × in the panel that leaves the editor. */
+  onClose?: () => void;
 }
 
 /** Check the scanned position and fix anything that was read wrongly. */
-export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPlay }: Props) {
-  const [brush, setBrush] = useState<string | null>(null);
+export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPlay, create, onClose }: Props) {
+  const [copied, setCopied] = useState(false);
   const [picking, setPicking] = useState<Square | null>(null);
   const [toast, setToast] = useState<{ text: string; undo: Pieces } | null>(null);
   const problem = problemWith(pieces, turn);
@@ -71,20 +76,26 @@ export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPl
 
   return (
     <div className="layout">
+      <p className="editor-hint">
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M12 11v5M12 7.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        Click a square to add a piece
+      </p>
       <div className="board">
         <Chessboard
           options={{
             id: 'editor',
+            // Edits show at once: the slide/fade animation made each add, remove and clear lag.
+            showAnimations: false,
             position: Object.fromEntries(Object.entries(pieces).map(([s, p]) => [s, { pieceType: p! }])),
             squareStyles: {
               ...Object.fromEntries(uncertain.map((s) => [s, { boxShadow: 'inset 0 0 0 4px #e8a33d' }])),
               ...(picking ? { [picking]: { boxShadow: 'inset 0 0 0 4px #f7d55a' } } : {}),
             },
             allowDragOffBoard: true,
-            onSquareClick: ({ square }) => {
-              if (brush) place(square as Square, brush === 'erase' ? null : brush);
-              else setPicking(picking === square ? null : (square as Square));
-            },
+            onSquareClick: ({ square }) => setPicking(picking === square ? null : (square as Square)),
             onPieceDrop: ({ sourceSquare, targetSquare, piece }) => {
               setPicking(null);
               if (sourceSquare === targetSquare) return false;
@@ -169,36 +180,17 @@ export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPl
 
       <aside>
         <header className="panel-head">
-          <h2>Check the position</h2>
+          {onClose && (
+            <button className="panel-close" aria-label="Close and go back home" title="Close" onClick={onClose}>×</button>
+          )}
+          <h2>{create ? 'Create a puzzle' : 'Check the position'}</h2>
           <p>
-            Click a square to change it, drag to move, drag off the board to remove.
+            {create
+              ? 'Click a square to add a piece, choose who moves, then share the link. Whoever opens it tries to find the best move.'
+              : 'Click a square to change it, drag to move, drag off the board to remove.'}
             {uncertain.length > 0 && ` Double-check the outlined squares: ${uncertain.join(', ')}.`}
           </p>
         </header>
-
-        <h3 className="panel-label">Place pieces</h3>
-
-        <div className="palette">
-          {PALETTE.map((code) => (
-            <button
-              key={code}
-              aria-label={nameOf(code)}
-              title={`Place a ${nameOf(code)} on each square you click`}
-              aria-pressed={brush === code}
-              onClick={() => setBrush(brush === code ? null : code)}
-            >
-              {defaultPieces[code]()}
-            </button>
-          ))}
-          <button
-            className="wide"
-            title="Remove the piece from each square you click"
-            aria-pressed={brush === 'erase'}
-            onClick={() => setBrush(brush === 'erase' ? null : 'erase')}
-          >
-            Erase
-          </button>
-        </div>
 
         <h3 className="panel-label">Position</h3>
         <div className="row">
@@ -220,9 +212,23 @@ export default function Editor({ pieces, turn, uncertain, onChange, onTurn, onPl
 
         <div className="panel-foot">
           {problem && <p className="error">{problem}</p>}
-          <button className="primary wide" disabled={!!problem} onClick={onPlay}>
-            Solve this position
-          </button>
+          <div className="editor-actions">
+            <button className="primary" disabled={!!problem} onClick={onPlay}>
+              {create ? 'Try it yourself' : 'Solve this position'}
+            </button>
+            <button
+              disabled={!!problem}
+              title="A link anyone can open to solve this position, no sign-in needed"
+              onClick={async () => {
+                if (await sharePosition(toFen(pieces, turn))) {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }
+              }}
+            >
+              {copied ? 'Link copied' : 'Share as a puzzle'}
+            </button>
+          </div>
         </div>
       </aside>
     </div>

@@ -27,6 +27,7 @@ export async function migrate(): Promise<void> {
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS solved INT NOT NULL DEFAULT 0;
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS last_day DATE;
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS tries INT NOT NULL DEFAULT 0;
+    ALTER TABLE streak ADD COLUMN IF NOT EXISTS puzzle_rating INT;
     CREATE TABLE IF NOT EXISTS puzzle_solved (
       subject TEXT NOT NULL,
       puzzle_id TEXT NOT NULL,
@@ -70,5 +71,7 @@ export async function migrate(): Promise<void> {
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS friend_code TEXT UNIQUE;
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS pro_until TIMESTAMPTZ;
     ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS pro_renews BOOLEAN NOT NULL DEFAULT false;
+    CREATE SEQUENCE IF NOT EXISTS founder_seq;
+    ALTER TABLE IF EXISTS "user" ADD COLUMN IF NOT EXISTS founder_no INT UNIQUE;
   `);
 }

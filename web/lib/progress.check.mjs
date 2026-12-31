@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { checkAnswer, LEVELS, nextPuzzle, unlocked } from './puzzleLevels.ts';
-import { localDay, percent, sharedFen, shareUrl, streakNote, tierFor } from './progress.ts';
+import { challengeStats, localDay, percent, sharedFen, shareUrl, streakNote, tierFor } from './progress.ts';
 
 // Every puzzle file replays legally from start to end.
 for (const level of LEVELS) {
@@ -92,3 +92,20 @@ assert.equal(accuracy([]), null);
 assert.equal(accuracy([0, 0]), 100);
 assert.ok(accuracy([0, 40]) < 70 && accuracy([0, 40]) > 50);
 console.log('accuracy checks passed');
+
+// Challenges: computer games from a position other than the start, grouped by position (move counters ignored).
+{
+  const P = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+  const g = (fen, result, at, kind = 'computer') => ({ id: String(at), kind, at, fen, moves: [], you: 'w', result, reason: 'x', against: 'Computer' });
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const c = challengeStats([
+    g(P, 'win', 5), g(P.replace('0 1', '3 9'), 'loss', 4), g('8/8/8/8/8/8/k7/K6Q w - - 0 1', 'draw', 3),
+    g(START, 'win', 2), g(P, 'win', 1, 'puzzle'),
+  ]);
+  assert.equal(c.list.length, 2);
+  assert.deepEqual([c.list[0].attempts, c.list[0].wins, c.list[0].last], [2, 1, 5]);
+  assert.deepEqual([c.attempts, c.wins, c.solved], [3, 1, 1]);
+  assert.equal(percent(c.wins, c.attempts), 33);
+  assert.deepEqual(challengeStats([]), { list: [], attempts: 0, wins: 0, solved: 0 });
+}
+console.log('challenge checks passed');

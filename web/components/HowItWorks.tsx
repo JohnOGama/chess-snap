@@ -50,20 +50,21 @@ export default function HowItWorks() {
           <p>Paste with Ctrl+V or drop the file. Every square is read on our server.</p>
         </article>
 
-        <article className="card card-fix" tabIndex={0}>
+        <article className="card card-create" tabIndex={0}>
           <div className="art" aria-hidden>
+            {/* A queen is placed on the board, then the link is copied. */}
             <div className="fix">
-              <Mini size={3} pieces={{ 0: 'bR', 4: 'wN', 8: 'wP' }} outline={4} />
-              <div className="fix-picker">
-                {['wN', 'wB', 'wQ'].map((p) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={p} src={`/sets/cburnett/${p}.svg`} alt="" className={p === 'wB' ? 'on' : ''} />
-                ))}
+              <Mini size={3} pieces={{ 2: 'bK', 4: 'wQ', 6: 'wK' }} outline={4} />
+              <div className="share-chip">
+                <svg viewBox="0 0 24 24">
+                  <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                Link copied
               </div>
             </div>
           </div>
-          <h3>Fix it with a click</h3>
-          <p>Outlined squares are worth a second look. Click one to swap or remove its piece.</p>
+          <h3>Make a puzzle, share it</h3>
+          <p>Set up any position on an empty board and send the link. Whoever opens it tries to solve it.</p>
         </article>
 
         <article className="card card-puzzles" tabIndex={0}>

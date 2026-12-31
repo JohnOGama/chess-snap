@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import PageNav from '../../components/PageNav';
 import { authClient } from '../../lib/auth-client';
+import { UNLOCK } from '../../lib/site';
 
 export default function SignIn() {
   const [next, setNext] = useState('/');
@@ -22,18 +23,18 @@ export default function SignIn() {
       <PageNav />
       <section className="card-panel">
         <h2>Sign in</h2>
-        <p className="muted">An account saves your progress and your Pro plan on every device. You can play without one. No password.</p>
-        <button
-          className="primary wide"
-          onClick={async () => {
-            setError(null);
-            const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: next });
-            if (error) setError(error.message ?? 'Google sign-in is not available right now.');
-          }}
-        >
-          Continue with Google
-        </button>
-        <div className="or">or</div>
+        <p className="muted">An account saves your progress on every device. You can play without one. No password: we email you a link.</p>
+        <div className="trial-note">
+          <b>New here? Your first {UNLOCK.trialDays} days are free.</b>
+          <ul>
+            <li>Screenshots and puzzles without the daily limits</li>
+            <li>Your profile: puzzle rating, challenges, day streak, and a card to post on Facebook</li>
+          </ul>
+          <p className="muted small">
+            After that it's 3 screenshots and 5 puzzles a day, or unlock it all once for {UNLOCK.price}. No card needed now.
+          </p>
+        </div>
+        {/* Google sign-in is paused: the API still supports it when GOOGLE_CLIENT_ID is set, the button is gone. */}
         {sent ? (
           <p role="status">Check your email for a sign-in link.</p>
         ) : (
@@ -57,7 +58,7 @@ export default function SignIn() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <button type="submit" disabled={busy}>
+            <button type="submit" className="primary" disabled={busy}>
               {busy ? 'Sending…' : 'Email me a sign-in link'}
             </button>
           </form>

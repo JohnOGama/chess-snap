@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { pool } from '../db.js';
 
-/** Daily caps. Everything is free: these only stop scripts and abuse, nobody playing normally reaches them. */
+/** Daily caps against scripts and abuse; nobody playing normally reaches them. */
 export const LIMITS = { screenshot: 30, analysis: 1, challenge: 5, puzzle: 100 } as const;
+/** Daily screenshot reads when signed out, or signed in after the trial without the unlock. */
+export const FREE_SCREENSHOTS = 3;
+/** Daily puzzles on the same free plans. */
+export const FREE_PUZZLES = 5;
 export type Feature = keyof typeof LIMITS;
 
 export interface Reservation {
@@ -22,8 +26,7 @@ export function resetsAt(now: Date): string {
 @Injectable()
 export class UsageService {
   /** Counts one use. Free users are refused at the limit; the check and the increment are one statement. */
-  async reserve(subject: string, feature: Feature, pro: boolean, now = new Date()): Promise<Reservation> {
-    const limit = LIMITS[feature];
+  async reserve(subject: string, feature: Feature, pro: boolean, now = new Date(), limit: number = LIMITS[feature]): Promise<Reservation> {
     const { rows } = await pool.query<{ count: number }>(
       `INSERT INTO usage (subject, day, feature, count) VALUES ($1, $2, $3, 1)
        ON CONFLICT (subject, day, feature) DO UPDATE SET count = usage.count + 1

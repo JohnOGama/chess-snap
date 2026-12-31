@@ -1,0 +1,162 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<!-- Facebook artwork for Chess Snap. Open art.html?b=cover (profile, cover, post-1..3), or run node render.mjs for PNGs. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #111214; --grey: #6b6f76; --soft: #f4f4f5; --line: #e4e4e7; --lt: #f0d9b5; --dk: #b58863; --green: #16a34a; --green-bg: #dcfce7; }
+  * { box-sizing: border-box; margin: 0; }
+  body { overflow: hidden; font-family: Geist, system-ui, sans-serif; color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+  .art { display: none; position: relative; overflow: hidden; background: #fff; }
+  .art.on { display: block; }
+  /* The home uploader's quiet board, as a backdrop. */
+  .checker { position: absolute; inset: 0; background-color: #f6f0e6; background-image: conic-gradient(#ebdfca 25%, transparent 0 50%, #ebdfca 0 75%, transparent 0); }
+  .mark { display: block; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 700; letter-spacing: -0.02em; }
+  .board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 50px -18px rgba(17, 18, 20, 0.35); }
+  .board span { aspect-ratio: 1; display: grid; place-items: center; }
+  .board .l { background: var(--lt); } .board .d { background: var(--dk); }
+  .board img { width: 92%; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shot { position: relative; padding: 14px; border-radius: 22px; background: #fff; box-shadow: 0 24px 60px -20px rgba(17, 18, 20, 0.35), 0 0 0 1px var(--line); }
+  .shot img { display: block; width: 100%; border-radius: 10px; }
+  .shot .who { display: flex; align-items: center; gap: 10px; margin: 2px 4px 12px; font-size: 15px; font-weight: 600; }
+  .shot .who i { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #93c5fd, #6366f1); }
+  .shot .who small { display: block; color: var(--grey); font-size: 12px; font-weight: 400; }
+  .shot .q { margin: 0 4px 12px; font-size: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--green-bg); color: #15803d; font-weight: 700; }
+  .url { display: inline-flex; align-items: center; gap: 12px; padding: 16px 28px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; letter-spacing: -0.01em; }
+  .muted { color: var(--grey); }
+  .arrow-to { color: var(--grey); }
+</style>
+</head>
+<body>
+
+<!-- Profile picture: 1080 x 1080, shown as a circle. -->
+<section class="art" id="profile" style="width:1080px;height:1080px">
+  <div class="checker" style="background-size: 270px 270px"></div>
+  <div style="position:absolute;inset:0;display:grid;place-items:center">
+    <img class="mark" src="../../web/app/icon.svg" style="width:560px;filter:drop-shadow(0 30px 50px rgba(17,18,20,.25))" />
+  </div>
+</section>
+
+<!-- Cover: 1640 x 624. Everything sits between x 290 and 1350 so phones (which crop the sides) and the
+     profile picture (bottom left on desktop) never cover it. -->
+<section class="art" id="cover" style="width:1640px;height:624px">
+  <div class="checker" style="background-size: 104px 104px; opacity:.55"></div>
+  <div style="position:absolute;left:300px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center;gap:22px">
+    <div class="brand" style="font-size:30px"><img class="mark" src="../../web/app/icon.svg" style="width:52px" />Chess Snap</div>
+    <h1 style="font-size:66px;line-height:1.02;letter-spacing:-0.04em;font-weight:800">Saw a chess puzzle?<br />Snap it.</h1>
+    <p class="muted" style="font-size:24px;line-height:1.4">Screenshot any board and see the winning moves in seconds. Free, no account needed.</p>
+    <div><span class="url" style="font-size:22px">chess-snap.ogama.one</span></div>
+  </div>
+  <div style="position:absolute;left:860px;top:90px;width:200px;transform:rotate(-6deg)">
+    <div class="shot" style="padding:10px;border-radius:18px">
+      <div class="who" style="font-size:12px;margin-bottom:8px"><i style="width:22px;height:22px"></i><span>Chess Club<small style="font-size:10px">Black to move. Mate in 2?</small></span></div>
+      <img src="../../web/public/examples/puzzle-1.png" />
+    </div>
+  </div>
+  <svg style="position:absolute;left:1052px;top:215px;width:70px;height:48px" viewBox="0 0 90 60"><path d="M4 40 Q40 0 78 26" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12"/><path d="M66 14 82 28 62 34" fill="none" stroke="#9ca3af" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div style="position:absolute;left:1120px;top:110px;width:230px">
+    <div class="board" data-fen="3r2k1/Q4ppp/p7/1p6/3q4/1P6/P4PPP/2R3K1" data-arrow="d4 d1"></div>
+    <div style="margin-top:16px;text-align:center"><span class="chip" style="font-size:17px">✓ Mate in 2</span></div>
+  </div>
+</section>
+
+<!-- Post 1 of 3: what is Chess Snap. 1080 x 1080. -->
+<section class="art" id="post-1" style="width:1080px;height:1080px">
+  <div class="checker" style="background-size: 180px 180px; opacity:.5"></div>
+  <div style="position:absolute;inset:80px 90px">
+    <div class="brand" style="font-size:30px"><img class="mark" src="../../web/app/icon.svg" style="width:54px" />Chess Snap</div>
+    <h1 style="margin-top:56px;font-size:88px;line-height:1;letter-spacing:-0.045em;font-weight:800">What is<br />Chess Snap?</h1>
+    <p class="muted" style="margin-top:28px;width:820px;font-size:32px;line-height:1.4">A free website that turns a screenshot of a chess puzzle into a board you can solve.</p>
+  </div>
+  <div style="position:absolute;left:110px;top:560px;width:330px;transform:rotate(-5deg)">
+    <div class="shot">
+      <div class="who"><i></i><span>Chess Club<small>2 h ago</small></span></div>
+      <div class="q">Black to move. Mate in 2. Can you find it? 🤔</div>
+      <img src="../../web/public/examples/puzzle-1.png" />
+    </div>
+  </div>
+  <svg style="position:absolute;left:470px;top:740px;width:120px;height:70px" viewBox="0 0 120 70"><path d="M6 46 Q56 0 104 30" fill="none" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M90 16 108 32 84 40" fill="none" stroke="#9ca3af" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div style="position:absolute;left:610px;top:590px;width:360px">
+    <div class="board" data-fen="3r2k1/Q4ppp/p7/1p6/3q4/1P6/P4PPP/2R3K1" data-arrow="d4 d1"></div>
+    <div style="margin-top:22px;text-align:center"><span class="chip" style="font-size:24px">✓ Mate in 2</span></div>
+  </div>
+  <div class="muted" style="position:absolute;right:90px;bottom:60px;font-size:22px;font-weight:600">1 / 3</div>
+</section>
+
+<!-- Post 2 of 3: what it does. -->
+<section class="art" id="post-2" style="width:1080px;height:1080px">
+  <div style="position:absolute;inset:80px 90px">
+    <div class="brand" style="font-size:30px"><img class="mark" src="../../web/app/icon.svg" style="width:54px" />Chess Snap</div>
+    <h1 style="margin-top:56px;font-size:88px;line-height:1;letter-spacing:-0.045em;font-weight:800">What it does</h1>
+    <ol id="steps" style="margin-top:56px;padding:0;list-style:none;display:flex;flex-direction:column;gap:34px;width:470px">
+      <li><b>Snap</b><span>Upload a screenshot, or paste it with Ctrl+V.</span></li>
+      <li><b>Read</b><span>Every square is read in about a second.</span></li>
+      <li><b>Solve</b><span>See the winning moves, or play it out against the computer.</span></li>
+    </ol>
+  </div>
+  <div style="position:absolute;right:90px;top:320px;width:360px">
+    <div class="board" data-fen="3r2k1/Q4ppp/p7/1p6/3q4/1P6/P4PPP/2R3K1" data-arrow="d4 d1"></div>
+    <div style="margin-top:22px;padding:18px 22px;border-radius:18px;background:var(--soft)">
+      <div style="font-size:26px;font-weight:700">Mate in 2</div>
+      <div class="muted" style="margin-top:6px;font-size:22px">1… Qd1+ 2. Rxd1 Rxd1#</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:90px;right:90px;bottom:120px;display:flex;gap:12px">
+    <span class="tag">♟ 1,000 puzzles</span>
+    <span class="tag">✎ Make and share puzzles</span>
+    <span class="tag">🔥 Day streaks</span>
+  </div>
+  <div class="muted" style="position:absolute;right:90px;bottom:60px;font-size:22px;font-weight:600">2 / 3</div>
+  <style>
+    #steps li { display: grid; grid-template-columns: 64px 1fr; column-gap: 22px; align-items: start; counter-increment: step; }
+    #steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 28px; font-weight: 700; }
+    #steps b { font-size: 34px; letter-spacing: -0.02em; }
+    #steps span { margin-top: 4px; color: var(--grey); font-size: 25px; line-height: 1.35; }
+    .tag { padding: 14px 22px; border-radius: 999px; background: var(--soft); font-size: 22px; font-weight: 500; }
+  </style>
+</section>
+
+<!-- Post 3 of 3: outro. -->
+<section class="art" id="post-3" style="width:1080px;height:1080px">
+  <div class="checker" style="background-size: 270px 270px"></div>
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;text-align:center">
+    <img class="mark" src="../../web/app/icon.svg" style="width:190px;filter:drop-shadow(0 22px 36px rgba(17,18,20,.22))" />
+    <h1 style="font-size:104px;line-height:1;letter-spacing:-0.05em;font-weight:800">Try it free</h1>
+    <p class="muted" style="font-size:32px;line-height:1.4;width:720px;color:#4b4f56">Saw a chess puzzle? Snap it and find the answer. No account needed.</p>
+    <span class="url" style="font-size:40px;padding:26px 48px">chess-snap.ogama.one</span>
+  </div>
+  <div class="muted" style="position:absolute;right:90px;bottom:60px;font-size:22px;font-weight:600;color:#4b4f56">3 / 3</div>
+</section>
+
+<script>
+  // Boards from FEN, with an optional green answer arrow ("d4 d1"), like Show the answer in the app.
+  const FILES = 'abcdefgh';
+  const center = (sq) => [FILES.indexOf(sq[0]) + 0.5, 8 - Number(sq[1]) + 0.5];
+  for (const el of document.querySelectorAll('.board')) {
+    const rows = el.dataset.fen.split('/');
+    let html = '';
+    rows.forEach((row, r) => {
+      let c = 0;
+      for (const ch of row) {
+        if (/\d/.test(ch)) { for (let k = 0; k < +ch; k++, c++) html += `<span class="${(r + c) % 2 ? 'd' : 'l'}"></span>`; continue; }
+        const code = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
+        html += `<span class="${(r + c) % 2 ? 'd' : 'l'}"><img src="../../web/public/sets/cburnett/${code}.svg" /></span>`;
+        c++;
+      }
+    });
+    if (el.dataset.arrow) {
+      const [a, b] = el.dataset.arrow.split(' ').map(center);
+      const [x1, y1, x2, y2] = [a[0], a[1], b[0], b[1] - 0.32];
+      html += `<svg viewBox="0 0 8 8"><g fill="#16a34a" stroke="#16a34a" opacity=".85"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2 - 0.25}" stroke-width=".22" stroke-linecap="round"/><path d="M${x2 - 0.32} ${y2 - 0.32} L${x2 + 0.32} ${y2 - 0.32} L${x2} ${y2 + 0.18}z" stroke="none"/></g></svg>`;
+    }
+    el.innerHTML = html;
+  }
+  document.getElementById(new URLSearchParams(location.search).get('b') || 'profile').classList.add('on');
+</script>
+</body>
+</html>

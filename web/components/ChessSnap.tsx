@@ -3,18 +3,19 @@
 import AppShell from './AppShell';
 import BackButton from './BackButton';
 import { useCallback, useEffect, useState } from 'react';
-import { useMe } from '../lib/useMe';
+import { useMe, type Plan } from '../lib/useMe';
 import Link from 'next/link';
 import { fromGrid, problemWith, START, toFen, type Pieces, type Turn } from '../lib/position';
 import Cropper from './Cropper';
 import Editor from './Editor';
+import PillIcon from './PillIcon';
 import Game from './Game';
 import AccountMenu from './AccountMenu';
 import FooterLinks from './FooterLinks';
 import HowItWorks from './HowItWorks';
 import '../app/landing.css';
 import SoundToggle from './SoundToggle';
-import { SITE } from '../lib/site';
+import { SITE, UNLOCK } from '../lib/site';
 import { useStats } from '../lib/useProgress';
 import LimitCard from './LimitCard';
 import Uploader from './Uploader';
@@ -25,9 +26,11 @@ export default function ChessSnap() {
   const [turn, setTurn] = useState<Turn>('w');
   const [uncertain, setUncertain] = useState<string[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);
+  // The editor was opened with Create a puzzle (an empty board), not from a screenshot.
+  const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
+  const [limit, setLimit] = useState<{ limit: number; resetsAt: string; plan?: Plan } | null>(null);
   const { me, refresh } = useMe();
   const stats = useStats();
 
@@ -37,6 +40,7 @@ export default function ChessSnap() {
     setLimit(null);
     setPieces(null);
     setPlaying(null);
+    setCreating(false);
     if (!keepPreview) {
       setImage((old) => {
         if (old) URL.revokeObjectURL(old);
@@ -49,7 +53,7 @@ export default function ChessSnap() {
       const response = await fetch('/api/recognize', { method: 'POST', body });
       const data = await response.json().catch(() => null);
       if (response.status === 402 && data?.code === 'limit') {
-        setLimit({ limit: data.limit, resetsAt: data.resetsAt });
+        setLimit({ limit: data.limit, resetsAt: data.resetsAt, plan: data.plan });
         return;
       }
       if (!response.ok || !data) {
@@ -80,6 +84,7 @@ export default function ChessSnap() {
     setUncertain([]);
     setError(null);
     setLimit(null);
+    setCreating(false);
   };
   // Ctrl+V anywhere in the app reads the pasted image.
   useEffect(() => {
@@ -93,7 +98,14 @@ export default function ChessSnap() {
 
   // Home (no position yet) has no Back: a failed read offers its own way out.
   const onBack = playing ? () => setPlaying(null) : pieces ? startOver : undefined;
-  // Play the computer from the starting position, straight to the game (Edit there opens the editor).
+  // Start from an empty board to make a puzzle to share.
+  const createPuzzle = () => {
+    startOver();
+    setPieces({});
+    setTurn('w');
+    setCreating(true);
+  };
+  // vs Computer from the starting position, straight to the game (Edit there opens the editor).
   const playComputer = () => {
     startOver();
     setPieces({ ...START });
@@ -101,8 +113,11 @@ export default function ChessSnap() {
     setPlaying(toFen(START, 'w'));
   };
 
+  // Signed in, Snap is an app page: the top bar stays and the landing parts (nav, How it works, footer) go.
+  const app = !!me?.user;
+
   return (
-    <AppShell bar={!!pieces}>
+    <AppShell bar={!!pieces || app}>
       {onBack && (
         <div className="stage-top">
           <BackButton onBack={onBack} />
@@ -110,7 +125,8 @@ export default function ChessSnap() {
       )}
 
       {!pieces && (
-        <div className="home">
+        <div className={app ? 'home app-home' : 'home'}>
+          {!app && (
           <nav className="home-nav">
             <Link href="/" className="brand">
               <span className="mark" aria-hidden>♞</span>
@@ -122,6 +138,7 @@ export default function ChessSnap() {
               <AccountMenu />
             </span>
           </nav>
+          )}
 
           <div className="home-board">
             {error && image ? (
@@ -131,7 +148,7 @@ export default function ChessSnap() {
             )}
           </div>
           <div className="home-bar">
-            {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} />}
+            {limit && <LimitCard limit={limit.limit} resetsAt={limit.resetsAt} plan={limit.plan} />}
           </div>
           {error && (
             <div className="home-error" role="alert">
@@ -159,13 +176,28 @@ export default function ChessSnap() {
               />
               Upload a screenshot <span className="chip">Free</span>
             </label>
-            <button className="pill light" disabled={busy} onClick={playComputer}>Play the computer</button>
-            <Link href="/puzzles" className="pill light">Play puzzles</Link>
+            <button className="pill light" disabled={busy} onClick={playComputer}>
+              <PillIcon name="computer" />
+              vs Computer
+            </button>
+            <Link href="/puzzles" className="pill light">
+              <PillIcon name="puzzles" />
+              Play puzzles
+            </Link>
+            <button className="pill light" disabled={busy} onClick={createPuzzle}>
+              <PillIcon name="create" />
+              Create a puzzle
+            </button>
           </div>
           {/* Shown from 100 on: a small number would hurt more than help. */}
           {stats && stats.screenshots >= 100 && (
             <p className="home-count">
               <b>{stats.screenshots.toLocaleString('en-US')}</b> screenshots snapped so far
+            </p>
+          )}
+          {me?.plan === 'free' && (
+            <p className="home-save">
+              Your free trial has ended: {me.limits.screenshot} screenshots and {me.limits.puzzle} puzzles a day. <Link href="/pricing">Unlock for {UNLOCK.price}</Link>
             </p>
           )}
           {me && !me.user && (
@@ -174,8 +206,9 @@ export default function ChessSnap() {
             </p>
           )}
 
-          <HowItWorks />
+          {!app && <HowItWorks />}
 
+          {!app && (
           <footer className="home-foot">
             <FooterLinks />
             {SITE.support && (
@@ -185,6 +218,7 @@ export default function ChessSnap() {
             )}
             <small>Computer moves by Stockfish (GPLv3). Puzzles from the Lichess puzzle database (CC0).</small>
           </footer>
+          )}
         </div>
       )}
 
@@ -199,6 +233,8 @@ export default function ChessSnap() {
             setUncertain([]);
           }}
           onPlay={() => setPlaying(toFen(pieces, turn))}
+          create={creating}
+          onClose={creating ? startOver : undefined}
         />
       )}
       {playing && <Game key={playing} fen={playing} onEdit={() => setPlaying(null)} />}

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { useMe } from '../lib/useMe';
+import { daysLeft, fullPlan, useMe } from '../lib/useMe';
 import AccountMenu from './AccountMenu';
 import MoreSheet from './MoreSheet';
 import SoundToggle from './SoundToggle';
@@ -14,6 +14,7 @@ import TrailLoading from './TrailLoading';
 const OPENING: Record<string, string> = {
   '/': 'Loading the board…',
   '/puzzles': 'Loading puzzles…',
+  '/profile': 'Loading your profile…',
 };
 
 const icons = {
@@ -117,7 +118,16 @@ export default function AppShell({ children, bar = true }: { children: React.Rea
         </Link>
         {item('/', 'Snap', icons.snap)}
         {item('/puzzles', 'Puzzles', icons.puzzles)}
+        {/* Trial and unlocked accounts only; on phones it sits in the More sheet to keep the bar short. */}
+        {fullPlan(me?.plan) && item('/profile', 'Profile', icons.profile)}
         <span className="rail-gap" />
+        {/* The trial countdown, on every app page and on phones too; a click opens the unlock page. */}
+        {me?.plan === 'trial' && me.trialUntil && (
+          <Link href="/pricing" className="trial-chip" title="Unlock Chess Snap to keep it after the trial">
+            <span className="trial-word">Free trial: </span>
+            <b>{daysLeft(me.trialUntil)}</b> {daysLeft(me.trialUntil) === 1 ? 'day' : 'days'} left
+          </Link>
+        )}
         {/* Settings and account; on phones they move into the More sheet so the bar holds pages only. */}
         <div className="rail-desk">
           <ThemeToggle />
