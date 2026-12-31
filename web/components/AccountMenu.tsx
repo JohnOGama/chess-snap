@@ -5,7 +5,14 @@ import { useEffect, useRef, useState } from 'react';
 import { authClient } from '../lib/auth-client';
 import { clearAllCaches } from '../lib/cache';
 import { useMe } from '../lib/useMe';
-import FooterLinks from './FooterLinks';
+import { AppCredits } from './FooterLinks';
+
+/** Signs out on this device, clears every cache so the next person sees nothing, and goes home. */
+export async function signOut() {
+  await authClient.signOut();
+  clearAllCaches();
+  window.location.href = '/';
+}
 
 /** "Sign in", or the user's initial with a small menu. */
 export default function AccountMenu() {
@@ -36,21 +43,10 @@ export default function AccountMenu() {
           <span className="account-email">{me.user.email}</span>
           <Link href="/account" role="menuitem">Account</Link>
           {!me.pro && <Link href="/pricing" role="menuitem">Go Pro</Link>}
-          <button
-            role="menuitem"
-            onClick={async () => {
-              await authClient.signOut();
-              clearAllCaches();
-              window.location.href = '/';
-            }}
-          >
+          <button role="menuitem" onClick={signOut}>
             Sign out
           </button>
-          {/* Credits and legal links live here in the app (Stockfish is GPLv3: keep the credit and Licences). */}
-          <span className="account-legal">
-            <FooterLinks />
-            <small>Computer moves by Stockfish (GPLv3). Puzzles from the Lichess puzzle database (CC0).</small>
-          </span>
+          <AppCredits />
         </span>
       )}
     </span>

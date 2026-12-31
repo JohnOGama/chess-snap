@@ -8,16 +8,7 @@ import { deleteGame, friendLink, newGame, shareLink, useFriends, type OpenGame }
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import { FLAME } from './Stats';
-
-/** A round initial for a player, its colour picked from the name so it stays the same. */
-export function Who({ name, className }: { name: string | null; className?: string }) {
-  const hue = [...(name ?? '?')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  return (
-    <span className={`who${className ? ` ${className}` : ''}`} style={{ '--hue': hue } as React.CSSProperties} aria-hidden>
-      {name ? name[0].toUpperCase() : '?'}
-    </span>
-  );
-}
+import Who from './Who';
 
 /** Sharing links (the button says "Copied" for 2 s) and starting online games. */
 function useActions() {

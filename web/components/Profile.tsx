@@ -6,9 +6,10 @@ import { useHistory } from '../lib/history';
 import { refreshFriends, useFriends } from '../lib/useFriends';
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
-import { FriendsCard, FriendsSignIn, GamesCard, InviteCard, Leaderboard, Who } from './Friends';
+import { FriendsCard, FriendsSignIn, GamesCard, InviteCard, Leaderboard } from './Friends';
 import { HistoryList, HistoryRows, NoGames } from './History';
 import { BadgesCard, DaysCard, LevelsCard, StreakCard } from './Stats';
+import Who from './Who';
 
 const TABS = { overview: 'Overview', games: 'Games', stats: 'Stats', friends: 'Friends' } as const;
 type Tab = keyof typeof TABS;

@@ -8,6 +8,7 @@ import { useMarks } from '../lib/useMarks';
 import { playMove, playWrong } from '../lib/sound';
 import { saveGame, uciOf } from '../lib/history';
 import { markSolved, recordResult } from '../lib/useProgress';
+import BackButton from './BackButton';
 import Confetti from './Confetti';
 import { kingStyles } from '../lib/kings';
 import MilestoneCard from './MilestoneCard';
@@ -149,87 +150,95 @@ export default function PuzzleBoard({
   }[state];
 
   return (
-    <div className="layout">
-      {/* Right-click marks squares, so the browser menu stays closed on the board. */}
-      <div className="board" onContextMenu={(e) => e.preventDefault()}>
-        <Chessboard
-          options={{
-            id: `puzzle-${puzzle.id}`,
-            position: game.fen(),
-            boardOrientation: side === 'w' ? 'white' : 'black',
-            squareStyles: { ...styles, ...marks.styles },
-            onSquareRightClick: ({ square }) => marks.toggle(square),
-            arrows: hint ? [hint] : [],
-            canDragPiece: ({ piece }) => state === 'play' && piece.pieceType[0] === side,
-            onPieceDrag: ({ square }) => setSelected(square as Square),
-            onPieceDrop: ({ sourceSquare, targetSquare }) => {
-              marks.clear();
-              const ok = !!targetSquare && tryMove(sourceSquare as Square, targetSquare as Square);
-              if (!ok) setSelected(null);
-              return ok;
-            },
-            onSquareClick: ({ square }) => {
-              marks.clear();
-              const target = square as Square;
-              if (selected && tryMove(selected, target)) return;
-              const own = state === 'play' && game.get(target)?.color === side;
-              setSelected(own && target !== selected ? target : null);
-            },
-          }}
-        />
-        {milestone && <MilestoneCard at={milestone} onClose={() => setMilestone(null)} />}
-        {state === 'solved' && !milestone && (
-          <>
-            <div className="solved-dim" />
-            {!missed.current && <Confetti />}
-            <div className="solved-card puzzle-done" role="status">
-              <span className={`done-check${missed.current ? ' helped' : ''}`} aria-hidden>
-                <svg viewBox="0 0 24 24">
-                  <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <b>{missed.current ? 'Solved, with a miss' : 'Puzzle solved!'}</b>
-              <p>{missed.current ? 'It is marked done. Clean solves count in your stats.' : `Rated ${puzzle.rating}.`}</p>
-              <button className="primary wide" onClick={onNext} autoFocus>
-                {nextLabel}
-              </button>
-              {onBack && (
-                <button className="link-button" onClick={onBack}>
-                  Back to trail
+    <>
+      {/* Back to the trail, top left of the stage like the game and editor views. */}
+      {onBack && (
+        <div className="stage-top">
+          <BackButton onBack={onBack} />
+        </div>
+      )}
+      <div className="layout">
+        {/* Right-click marks squares, so the browser menu stays closed on the board. */}
+        <div className="board" onContextMenu={(e) => e.preventDefault()}>
+          <Chessboard
+            options={{
+              id: `puzzle-${puzzle.id}`,
+              position: game.fen(),
+              boardOrientation: side === 'w' ? 'white' : 'black',
+              squareStyles: { ...styles, ...marks.styles },
+              onSquareRightClick: ({ square }) => marks.toggle(square),
+              arrows: hint ? [hint] : [],
+              canDragPiece: ({ piece }) => state === 'play' && piece.pieceType[0] === side,
+              onPieceDrag: ({ square }) => setSelected(square as Square),
+              onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                marks.clear();
+                const ok = !!targetSquare && tryMove(sourceSquare as Square, targetSquare as Square);
+                if (!ok) setSelected(null);
+                return ok;
+              },
+              onSquareClick: ({ square }) => {
+                marks.clear();
+                const target = square as Square;
+                if (selected && tryMove(selected, target)) return;
+                const own = state === 'play' && game.get(target)?.color === side;
+                setSelected(own && target !== selected ? target : null);
+              },
+            }}
+          />
+          {milestone && <MilestoneCard at={milestone} onClose={() => setMilestone(null)} />}
+          {state === 'solved' && !milestone && (
+            <>
+              <div className="solved-dim" />
+              {!missed.current && <Confetti />}
+              <div className="solved-card puzzle-done" role="status">
+                <span className={`done-check${missed.current ? ' helped' : ''}`} aria-hidden>
+                  <svg viewBox="0 0 24 24">
+                    <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <b>{missed.current ? 'Solved, with a miss' : 'Puzzle solved!'}</b>
+                <p>{missed.current ? 'It is marked done. Clean solves count in your stats.' : `Rated ${puzzle.rating}.`}</p>
+                <button className="primary wide" onClick={onNext} autoFocus>
+                  {nextLabel}
+                </button>
+                {onBack && (
+                  <button className="link-button" onClick={onBack}>
+                    Back to trail
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        <aside className="puzzle-panel">
+          <header className="panel-head">
+            <h2 aria-live="polite">{message}</h2>
+            <p>Puzzle rated {puzzle.rating}</p>
+          </header>
+          {children}
+          <div className="panel-foot">
+            <div className="row">
+              {state !== 'solved' && (
+                <button
+                  disabled={state !== 'play'}
+                  title="Shows the move. The puzzle then counts as missed in your stats."
+                  onClick={() => {
+                    miss();
+                    const m = uciMove(moves[step]);
+                    setHint({ startSquare: m.from, endSquare: m.to, color: 'rgba(34, 197, 94, 0.8)' });
+                  }}
+                >
+                  Show the move
                 </button>
               )}
-            </div>
-          </>
-        )}
-      </div>
-      <aside>
-        <header className="panel-head">
-          <h2 aria-live="polite">{message}</h2>
-          <p>Puzzle rated {puzzle.rating}</p>
-        </header>
-        {children}
-        <div className="panel-foot">
-          <div className="row">
-            {state !== 'solved' && (
-              <button
-                disabled={state !== 'play'}
-                title="Shows the move. The puzzle then counts as missed in your stats."
-                onClick={() => {
-                  miss();
-                  const m = uciMove(moves[step]);
-                  setHint({ startSquare: m.from, endSquare: m.to, color: 'rgba(34, 197, 94, 0.8)' });
-                }}
-              >
-                Show the move
+              <button className={state === 'solved' ? 'primary wide' : undefined} onClick={onNext}>
+                {state === 'solved' ? nextLabel : 'Skip'}
               </button>
-            )}
-            <button className={state === 'solved' ? 'primary wide' : undefined} onClick={onNext}>
-              {state === 'solved' ? nextLabel : 'Skip'}
-            </button>
+            </div>
+            {footer}
           </div>
-          {footer}
-        </div>
-      </aside>
-    </div>
+        </aside>
+      </div>
+    </>
   );
 }
