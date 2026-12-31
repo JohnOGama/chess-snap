@@ -16,40 +16,41 @@ import TrailLoading from './TrailLoading';
 
 /** What the stage says while a rail page opens. */
 const OPENING: Record<string, string> = {
+  '/home': 'Loading home…',
   '/play': 'Loading the board…',
   '/puzzles': 'Loading puzzles…',
   '/profile': 'Loading your profile…',
 };
 
+// Filled game icons, each in its page's colour (set in CSS); our own drawings.
 const icons = {
+  home: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <path fill="currentColor" d="M12 3.2 2.8 10.6a1 1 0 0 0 1.3 1.6l.9-.7V19a2 2 0 0 0 2 2h3v-5.5h4V21h3a2 2 0 0 0 2-2v-7.5l.9.7a1 1 0 0 0 1.3-1.6z" />
+    </svg>
+  ),
   play: (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M3 12h9V3M12 12h9v9h-9z" fill="currentColor" opacity="0.9" />
+      <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" opacity="0.35" />
+      <path d="M7 3h5v9H3V7a4 4 0 0 1 4-4zM12 12h9v5a4 4 0 0 1-4 4h-5z" fill="currentColor" />
     </svg>
   ),
   puzzles: (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-        d="M5 8h3.2a2.3 2.3 0 1 1 4.6 0H16v3.2a2.3 2.3 0 1 1 0 4.6V19H5v-3.2a2.3 2.3 0 1 0 0-4.6z"
-      />
+      <path fill="currentColor" d="M5 8h3.2a2.3 2.3 0 1 1 4.6 0H16v3.2a2.3 2.3 0 1 1 0 4.6V19H5v-3.2a2.3 2.3 0 1 0 0-4.6z" />
     </svg>
   ),
   profile: (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-        <circle cx="12" cy="8.5" r="3.8" />
-        <path d="M4.5 20c.9-3.7 3.8-6 7.5-6s6.6 2.3 7.5 6" />
+      <g fill="currentColor">
+        <circle cx="12" cy="8" r="4.2" />
+        <path d="M4 20.2C4.8 16 8 13.6 12 13.6s7.2 2.4 8 6.6a.8.8 0 0 1-.8.8H4.8a.8.8 0 0 1-.8-.8z" />
       </g>
     </svg>
   ),
   pro: (
     <svg viewBox="0 0 24 24" aria-hidden>
-      <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10z" />
+      <path fill="currentColor" d="M4 18 2.8 7.2l5.2 4 4-6.4 4 6.4 5.2-4L20 18zM4.5 19.5h15V21h-15z" />
     </svg>
   ),
   more: (
@@ -72,7 +73,7 @@ const icons = {
 };
 
 /**
- * Full-window app frame for /play, /puzzles and /profile: a dark rail (bottom bar on phones) with the
+ * Full-window app frame for /home, /play, /puzzles and /profile: a dark rail (bottom bar on phones) with the
  * pages, your streak, sound and account; the page fills the rest.
  */
 /** `banner` puts the test-mode banner across the top (only /play asks for it). */
@@ -112,9 +113,11 @@ export default function AppShell({ children, banner = false }: { children: React
     <div className="shell">
       {banner && <TestModeBanner />}
       <nav className="rail" aria-label="Main">
-        <Link href="/" className="rail-brand" aria-label="Chess Snap home">
-          ♞
+        <Link href="/home" className="rail-brand" aria-label="Chess Snap home">
+          <span className="rail-mark">♞</span>
+          <span className="rail-word">Chess Snap</span>
         </Link>
+        {item('/home', 'Home', icons.home)}
         {item('/play', 'Play', icons.play)}
         {item('/puzzles', 'Puzzles', icons.puzzles)}
         {item('/profile', 'Profile', icons.profile)}

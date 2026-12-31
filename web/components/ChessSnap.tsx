@@ -13,12 +13,12 @@ import LimitCard from './LimitCard';
 import ReadsLeft from './ReadsLeft';
 import Uploader from './Uploader';
 
-export default function ChessSnap() {
+export default function ChessSnap({ vsComputer = false }: { vsComputer?: boolean }) {
   const [image, setImage] = useState<string | null>(null);
-  const [pieces, setPieces] = useState<Pieces | null>(null);
+  const [pieces, setPieces] = useState<Pieces | null>(vsComputer ? { ...START } : null);
   const [turn, setTurn] = useState<Turn>('w');
   const [uncertain, setUncertain] = useState<string[]>([]);
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<string | null>(vsComputer ? toFen(START, 'w') : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
@@ -85,7 +85,7 @@ export default function ChessSnap() {
   return (
     <AppShell banner>
       <div className="stage-top">
-        {(onBack || !me?.user) && <BackButton onBack={onBack} />}
+        <BackButton onBack={onBack} />
         {!pieces && me && !limit && <ReadsLeft me={me} />}
       </div>
 

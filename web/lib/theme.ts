@@ -1,9 +1,9 @@
-/** Light or dark app theme. Saved in localStorage; with nothing saved it follows the system. */
+/** Light or dark app theme. Saved in localStorage; with nothing saved the app screens are dark, like a game at night. */
 export type Theme = 'light' | 'dark';
 export const THEME_KEY = 'chess-snap-theme';
 
 /** Runs in <head> before paint (see layout.tsx), so a dark page never flashes white. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem('${THEME_KEY}');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}`;
+export const THEME_SCRIPT = `try{var t=localStorage.getItem('${THEME_KEY}');if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t}catch(e){}`;
 
 export function currentTheme(): Theme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';

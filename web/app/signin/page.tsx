@@ -5,7 +5,7 @@ import PageNav from '../../components/PageNav';
 import { authClient } from '../../lib/auth-client';
 
 export default function SignIn() {
-  const [next, setNext] = useState('/play');
+  const [next, setNext] = useState('/home');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);

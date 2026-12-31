@@ -1,6 +1,6 @@
 # Landing page rules
 
-- **What it is.** `web/app/page.tsx` + `web/app/landing.css`; the app itself is at `/play` (`web/components/ChessSnap.tsx`; `/try` redirects there). Signed-in visitors never see the landing page: `web/proxy.ts` redirects `/` to `/play` when a Better Auth session cookie is present. Look follows jiggicons.com: white, pills, soft grey panels, Geist 15px, sentence case.
+- **What it is.** `web/app/page.tsx` + `web/app/landing.css`; the app itself is at `/play` (`web/components/ChessSnap.tsx`; `/try` redirects there). Signed-in visitors never see the landing page: `web/proxy.ts` redirects `/` to `/home` (see `docs/claude/home.md`) when a Better Auth session cookie is present; `/signin` also returns there when no `next=` is given. Look follows jiggicons.com: white, pills, soft grey panels, Geist 15px, sentence case. The app screens have their own game look (see Style in `docs/claude/conventions.md`).
 - **Hero puzzle.** `web/components/HeroBoard.tsx`, puzzles in `web/lib/puzzles.ts` (`PUZZLES`, `pickPuzzle`, `isForcedMate`, `findKey`).
   - Always Black to move, mate in 2. Bubble: "Black to move. Checkmate in 2." A refresh or "Try another puzzle" picks a different puzzle than the last one (`sessionStorage` key `chess-snap-puzzle`).
   - Dots show legal moves; a wrong move buzzes and undoes after 1100 ms; White's reply is automatic after 650 ms.

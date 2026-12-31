@@ -24,6 +24,7 @@ The rules live in one file per area, imported below. Keep each file current: a b
 - Sound rules: synthesized move sounds, mute, sounds page, debug panel. @docs/claude/sound.md
 - Progress rules: shared links, puzzles by level, day streak, stats, milestone badges. @docs/claude/progress.md
 - Friends and online games rules: friend links, live games by long polling, leaderboard. @docs/claude/friends.md
+- Home rules: the `/home` dashboard, its play panel and board tiles. @docs/claude/home.md
 - Profile rules: the one page for games, stats and friends, its tabs and shared cards. @docs/claude/profile.md
 - Accounts and limits rules: Better Auth, anonymous cookie, daily usage, 402, Polar Pro, pages. @docs/claude/accounts.md
 - Licences rules: Stockfish GPL, piece art, what must ship with the site. @docs/claude/licences.md

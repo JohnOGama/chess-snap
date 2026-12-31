@@ -15,9 +15,9 @@ import TrailLoading from './TrailLoading';
 const PuzzleWorld = dynamic(() => import('./PuzzleWorld'), { ssr: false, loading: () => <TrailLoading /> });
 
 /** Puzzles page: five levels from Pawn to Queen, each opened by solving 10 in the one before. */
-export default function Puzzles() {
+export default function Puzzles({ level: firstLevel = 0, startNext = false }: { level?: number; startNext?: boolean }) {
   const [lists, setLists] = useState<Puzzle[][] | null>(null);
-  const [level, setLevel] = useState(0);
+  const [level, setLevel] = useState(firstLevel);
   const [current, setCurrent] = useState<number | null>(null);
   const [limit, setLimit] = useState<{ limit: number; resetsAt: string } | null>(null);
   const solved = useSolved() ?? [];
@@ -47,6 +47,16 @@ export default function Puzzles() {
     setLimit(null);
     setCurrent(index);
   };
+
+  // From Home: start the open level's next puzzle once the lists are in (a locked level opens on the trail).
+  const [autoStart, setAutoStart] = useState(startNext);
+  useEffect(() => {
+    if (!autoStart || !lists) return;
+    setAutoStart(false);
+    // A refresh shows the trail, not another started puzzle (each start counts toward the free ones).
+    window.history.replaceState(null, '', '/puzzles');
+    if (allOpen || unlocked(level, solved, lists)) start(upNext);
+  });
 
   const levels = (
     <div className="level-strip" role="group" aria-label="Levels">

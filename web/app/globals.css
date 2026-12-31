@@ -471,7 +471,7 @@ a.rail-item:hover, button.rail-item:hover:not(:disabled) { background: #222429; 
 
 .shell-main .layout > aside { grid-column: 2; align-self: stretch; height: 100%; overflow-y: auto; gap: 12px; padding: 28px 24px 0; border-radius: 0; border-left: 1px solid var(--line); background: var(--bg); }
 .shell aside button:not([aria-pressed='true']):not(.primary):not(.move) { background: var(--soft); }
-.shell aside button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--soft-hover); box-shadow: none; }
+.shell aside button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--soft-hover); }
 /* Same :not() chain as the aside hover rule above, so this one wins and text and background flip together. */
 .shell aside .big-actions button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--ink); color: var(--on-ink); }
 .shell aside .limit-card .pill.light { background: var(--soft); }
@@ -645,7 +645,7 @@ button.wide { width: 100%; }
   .path .tile-piece { width: 38px; height: 38px; }
 }
 /* The board: bigger, flat, square corners (no border radius, no shadow). */
-.shell-main .layout > .board { width: min(calc(100% - 48px), calc(100dvh - 96px - var(--banner, 0px))); }
+.shell-main .layout > .board { width: min(calc(100% - 48px), calc(100dvh - 124px - var(--banner, 0px))); }
 .shell-main .layout > .board > div:first-child,
 .shell-main .layout > .board > .stage { border-radius: 0; box-shadow: none; }
 .shell-main .stage:hover, .shell-main .stage:focus-within { box-shadow: none; }
@@ -1145,4 +1145,172 @@ body:has(.debug-panel) .challenge-toast { bottom: 84px; }
   .challenge-toast { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* Room under the page's end, so the game tools can scroll out from under the card. */
   .shell:has(.challenge-toast) .shell-main { padding-bottom: 230px; }
+}
+
+/* ---------- Game look (app screens with the rail: /home, /play, /puzzles, /profile, /game, /p) ----------
+   A night-time game table: deep indigo surfaces, a walnut-framed board, gold for the main action and chunky
+   buttons that sit on a darker lip and press down. Dark is the default (lib/theme.ts); light keeps the same
+   shapes on pale indigo. Landing, pricing, account and legal pages keep the quiet site look above. */
+body:has(.shell) {
+  --gold: oklch(0.83 0.155 82);
+  --gold-hover: oklch(0.87 0.145 86);
+  --gold-lip: oklch(0.6 0.13 62);
+  --on-gold: oklch(0.27 0.06 60);
+  --green: oklch(0.7 0.17 148);
+  --green-lip: oklch(0.48 0.13 150);
+  --sky: oklch(0.7 0.12 238);
+  --sky-lip: oklch(0.48 0.11 245);
+  --coral: oklch(0.72 0.16 32);
+  --violet: oklch(0.7 0.15 300);
+  --walnut: oklch(0.4 0.06 55);
+  --walnut-lip: oklch(0.28 0.05 50);
+  --rail-bg: oklch(0.15 0.03 277);
+  --rail-ink: oklch(0.76 0.03 277);
+  --rail-on: oklch(0.27 0.045 277);
+  --ink: oklch(0.25 0.04 277);
+  --grey: oklch(0.5 0.03 277);
+  --soft: oklch(0.94 0.014 277);
+  --soft-hover: oklch(0.91 0.018 277);
+  --line: oklch(0.9 0.014 277);
+  --bg: oklch(0.995 0.003 277);
+  --bg-hover: oklch(0.975 0.006 277);
+  --on-ink: oklch(0.99 0.003 277);
+  --ink-hover: oklch(0.33 0.045 277);
+  --lip: oklch(0.8 0.025 277);
+  font-family: var(--game), var(--sans), system-ui, sans-serif;
+}
+body:has(.shell) .shell { --stage: radial-gradient(120% 90% at 50% 30%, oklch(0.94 0.02 277) 0%, oklch(0.88 0.03 277) 100%); }
+:root[data-theme='dark'] body:has(.shell) {
+  --ink: oklch(0.96 0.008 277);
+  --grey: oklch(0.75 0.03 277);
+  --soft: oklch(0.32 0.042 277);
+  --soft-hover: oklch(0.36 0.046 277);
+  --line: oklch(0.34 0.035 277);
+  --bg: oklch(0.255 0.037 277);
+  --bg-hover: oklch(0.29 0.04 277);
+  --on-ink: oklch(0.2 0.03 277);
+  --ink-hover: oklch(0.88 0.01 277);
+  --lip: oklch(0.17 0.03 277);
+}
+:root[data-theme='dark'] body:has(.shell) .shell { --stage: radial-gradient(120% 90% at 50% 30%, oklch(0.27 0.045 277) 0%, oklch(0.17 0.03 277) 100%); }
+body:has(.shell) :is(h1, h2, h3) { font-weight: 700; }
+body:has(.shell) b { font-weight: 600; }
+
+/* Rail: deep indigo; each page's icon in its own colour. Wide with labels beside the icons from 1200px. */
+body:has(.shell) .rail { background: var(--rail-bg); color: var(--rail-ink); }
+body:has(.shell) .rail-item, body:has(.shell) button.rail-item, body:has(.shell) button.rail-item[aria-pressed] { color: var(--rail-ink); font-weight: 600; }
+body:has(.shell) a.rail-item:hover, body:has(.shell) button.rail-item:hover:not(:disabled) { background: color-mix(in oklch, var(--rail-on) 70%, transparent); color: #fff; }
+body:has(.shell) .rail-item[aria-current='page'] { background: var(--rail-on); color: #fff; box-shadow: inset 0 -3px 0 oklch(0.2 0.035 277); }
+.rail-home svg { color: var(--gold); }
+.rail-play svg { color: var(--green); }
+.rail-puzzles svg { color: var(--coral); }
+.rail-profile svg { color: var(--sky); }
+.rail-pro svg { color: var(--violet); }
+.rail-brand { gap: 10px; }
+@media (min-width: 1200px) { body:has(.shell) .rail-brand { display: flex; align-items: center; width: auto; height: auto; margin-bottom: 18px; } }
+body:has(.shell) .rail-streak.hot { color: #ff8a3d; }
+/* The upload board's call to action is the gold button. */
+body:has(.shell) .stage-card strong { border-radius: 12px; background: var(--gold); color: var(--on-gold); font-weight: 650; box-shadow: 0 4px 0 var(--gold-lip); }
+body:has(.shell) .stage:hover .stage-card strong { background: var(--gold-hover); }
+body:has(.shell) .rail-brand { background: none; }
+.rail-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--gold); color: var(--on-gold); font-size: 24px; line-height: 1; box-shadow: 0 3px 0 var(--gold-lip); }
+.rail-word { display: none; color: #fff; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+@media (min-width: 1200px) {
+  .shell { grid-template-columns: 212px minmax(0, 1fr); }
+  .rail { align-items: stretch; padding: 16px 12px; }
+  .rail-brand { justify-content: flex-start; width: auto; padding: 0 6px; }
+  .rail-word { display: block; }
+  .rail-item, button.rail-item, button.rail-item[aria-pressed] { flex-direction: row; gap: 12px; width: auto; padding: 10px 12px; font-size: 15.5px; }
+  .rail-item svg { width: 24px; height: 24px; }
+  .rail-account { justify-items: start; padding: 10px 8px 2px; }
+  .rail .account-pop { left: calc(100% + 10px); }
+}
+
+/* The board on a walnut frame with a darker base, like a real board on the table. */
+.shell-main .layout > .board:not(.path-board) > div:first-child, .shell-main .layout > .board > .stage { border-radius: 4px; box-shadow: 0 0 0 7px var(--walnut), 0 9px 0 7px var(--walnut-lip), 0 34px 60px -14px rgba(0, 0, 0, 0.55); }
+.shell-main .layout > aside { border-left: 0; box-shadow: -1px 0 0 var(--lip); }
+.panel-head h2 { font-size: 24px; letter-spacing: -0.015em; }
+
+/* Buttons: rounded squares instead of pills; the main action is gold; raised ones press down onto their lip. */
+:where(body:has(.shell)) button { border-radius: 12px; }
+body:has(.shell) button.primary:not(.move),
+body:has(.shell) .pill.dark-solid,
+body:has(.shell) .pill.dark { background: var(--gold); color: var(--on-gold); font-weight: 650; box-shadow: 0 4px 0 var(--gold-lip); }
+body:has(.shell) button.primary:not(.move):hover:not(:disabled),
+body:has(.shell) .pill.dark-solid:hover,
+body:has(.shell) .pill.dark:hover { background: var(--gold-hover); }
+body:has(.shell) button[aria-pressed='true']:not(.rail-item):not(.sound-toggle):not(.move):not(.level-strip > button) { background: var(--gold); color: var(--on-gold); box-shadow: 0 3px 0 var(--gold-lip); }
+body:has(.shell) .pill { border-radius: 12px; font-weight: 600; }
+body:has(.shell) .pill.light { background: var(--soft); box-shadow: 0 3px 0 var(--lip); }
+body:has(.shell) :is(.big-actions button, .shell aside .row button:not([aria-pressed='true']), .game-list-actions button, .board-action button, .friends-card-actions button:not(.primary), .challenge-actions button:not(.primary), .game-over-actions button:not(.primary), .recent-card > button, .stage-top button, .segmented button:not([aria-pressed='true'])) { box-shadow: 0 3px 0 var(--lip); }
+body:has(.shell) :is(button.primary, .pill, .big-actions button, .shell aside .row button, .game-list-actions button, .board-action button, .friends-card-actions button, .challenge-actions button, .game-over-actions button, .recent-card > button, .segmented button, .tool-main button, .game-button) { transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, background-color 0.15s; }
+body:has(.shell) :is(button.primary, .pill, .big-actions button, .shell aside .row button, .game-list-actions button, .board-action button, .friends-card-actions button, .challenge-actions button, .game-over-actions button, .recent-card > button, .segmented button, .tool-main button, .game-button):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
+/* Big side-panel buttons (Play the computer, Starting position…): lighter on hover, not inverted. */
+.shell aside .big-actions button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: var(--soft-hover); color: var(--ink); }
+.shell aside .big-actions button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) .note { color: var(--grey); }
+body:has(.shell) .big-actions .big-icon { border-radius: 10px; }
+
+/* Level tokens stay plain: the ring around the piece is the button. */
+body:has(.shell) .shell aside .level-strip button:not(.primary):not(.move),
+body:has(.shell) .shell aside .level-strip button:not([aria-pressed='true']):not(.primary):not(.move):hover:not(:disabled) { background: none; box-shadow: none; }
+
+/* Game tools: Best move green and Share blue, both raised. */
+:root[data-theme] body:has(.shell) .shell aside .panel-foot .tool-main button.tool-best:not(.move):not(:disabled) { background: var(--green); color: oklch(0.2 0.05 150); box-shadow: 0 4px 0 var(--green-lip); }
+:root[data-theme] body:has(.shell) .shell aside .panel-foot .tool-main button.tool-best:not(.move):hover:not(:disabled) { background: oklch(0.75 0.17 148); }
+:root[data-theme] body:has(.shell) .shell aside .panel-foot .tool-main button.tool-share:not(.move) { background: var(--sky); color: oklch(0.2 0.05 245); box-shadow: 0 4px 0 var(--sky-lip); }
+:root[data-theme] body:has(.shell) .shell aside .panel-foot .tool-main button.tool-share:not(.move):hover:not(:disabled) { background: oklch(0.75 0.12 238); }
+body:has(.shell) .tool-bar, body:has(.shell) .tool-nav { border-radius: 14px; }
+
+/* Cards on the stage: panels with a chunky base instead of a hairline shadow. */
+body:has(.shell) .shell-page .card { border-radius: 18px; box-shadow: 0 4px 0 var(--lip); }
+:root[data-theme='dark'] body:has(.shell) .shell-page .card { box-shadow: 0 4px 0 var(--lip); }
+
+/* Home (Home.tsx): who you are and your streak, a play panel beside three board tiles, then games and friends. */
+.shell-page.home > * { max-width: 1120px; }
+.home-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.home-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.015em; }
+.home-photo { width: 46px; height: 46px; border-radius: 12px; font-size: 20px; object-fit: cover; }
+.home-streak { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--grey); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.home-streak svg { width: 26px; height: 26px; }
+.home-streak.hot { color: var(--ink); }
+.home-streak.hot svg { color: #ff8a3d; }
+.home-top { display: grid; grid-template-columns: minmax(250px, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+.home-play, .home-tile { min-width: 0; display: flex; flex-direction: column; gap: 12px; border-radius: 18px; background: var(--bg); box-shadow: 0 4px 0 var(--lip); }
+.home-play { padding: 20px 18px; }
+.home-play h2 { font-size: 20px; }
+.home-play-note { margin: -4px 0 6px; font-size: 13px; text-align: center; }
+.home-tile { padding: 12px 12px 16px; }
+.mini-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; margin: 4px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 4px var(--walnut), 0 5px 0 4px var(--walnut-lip); }
+.mini-board span { display: grid; place-items: center; background: #f0d9b5; }
+.mini-board span.dark { background: #b58863; }
+.mini-board span { min-width: 0; min-height: 0; }
+.mini-board img { display: block; width: 92%; height: 92%; }
+.tile-info { display: flex; align-items: center; gap: 10px; min-height: 46px; margin-top: 6px; padding: 0 4px; }
+.tile-info > img { width: 38px; height: 38px; }
+.tile-info > span { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.tile-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-result { overflow: hidden; color: var(--grey); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.tile-result.win { color: var(--green); }
+.tile-result.loss { color: var(--coral); }
+.tile-bar { display: block; height: 8px; margin-top: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.tile-bar i { display: block; height: 100%; border-radius: 4px; background: var(--coral); }
+.home-tile .game-button { margin-top: auto; }
+.snap-board { position: relative; }
+.snap-board svg { position: absolute; inset: 28%; width: 44%; height: 44%; color: oklch(0.3 0.05 55); }
+.game-button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 16px; border-radius: 12px; background: var(--soft); color: var(--ink); font-size: 16px; font-weight: 650; text-decoration: none; box-shadow: 0 4px 0 var(--lip); }
+.game-button:hover:not(:disabled) { background: var(--soft-hover); }
+.game-button.gold { background: var(--gold); color: var(--on-gold); box-shadow: 0 5px 0 var(--gold-lip); }
+.game-button.gold:hover { background: var(--gold-hover); }
+.game-button.big { min-height: 64px; font-size: 20px; font-weight: 750; }
+.home-icon { display: inline-flex; }
+.home-icon img { width: 26px; height: 26px; }
+.home-icon.pair img + img { margin-left: -10px; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 900px) {
+  .shell-page.home { padding: 20px 14px 32px; }
+  .home-top { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .home-play { grid-column: 1 / -1; }
+  .home-tile { padding: 10px 10px 14px; }
+  .home-tile .game-button { min-height: 42px; padding: 8px 10px; font-size: 14px; }
+  .home-grid { grid-template-columns: 1fr; gap: 0; }
 }
