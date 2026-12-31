@@ -16,6 +16,8 @@ export interface Progress {
   /** Puzzles finished and how many were solved without a mistake. */
   puzzles: number;
   solved: number;
+  /** Challenges started (each new position or restart); `mates` are the ones completed. */
+  tries: number;
 }
 
 const getJson = <T,>(url: string) => async (): Promise<T | null> => {
@@ -36,6 +38,12 @@ export async function refreshProgress() {
 }
 /** Ids of puzzles you have finished. */
 export const useSolved = () => puzzlesCache.use()?.solved ?? null;
+
+/** Counts one challenge started (a new position or a restart) for the stats. */
+export async function tryChallenge() {
+  await fetch('/api/streak/try', { method: 'POST' }).catch(() => null);
+  progressCache.refresh();
+}
 
 /**
  * Records a finished game or puzzle once (stats, and today for the day streak). Returns the milestone reached (10, 20, …) or null.

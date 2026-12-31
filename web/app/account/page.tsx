@@ -63,7 +63,7 @@ export default function Account() {
           )}
           <dt>Today</dt>
           <dd>
-            {me ? (me.pro ? `${me.usage.screenshot} screenshots read` : `${me.usage.screenshot} of ${me.limits.screenshot} free screenshots used`) : '…'}
+            {me ? `${me.usage.screenshot} screenshots read` : '…'}
           </dd>
         </dl>
         <div className="row">
@@ -77,9 +77,7 @@ export default function Account() {
             >
               Manage subscription
             </button>
-          ) : (
-            <Link href="/pricing" className="pill dark-solid">Go Pro</Link>
-          )}
+          ) : null}
         </div>
         {portalError && <p className="error" role="alert">{portalError}</p>}
       </section>

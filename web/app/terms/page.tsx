@@ -13,29 +13,25 @@ export default function Terms() {
 
       <h3>The service</h3>
       <p>
-        {SITE.name} reads a picture of a chess board, lets you fix the position and play it against a chess engine. It is
+        {SITE.name} reads a picture of a chess board, shows the best line, lets you fix the position and play it against a chess engine, and has chess puzzles to solve. It is
         run by {SITE.operator}. By using it you agree to these terms.
       </p>
 
-      <h3>Free and Pro</h3>
+      <h3>Free to use</h3>
       <p>
-        Anyone can use {SITE.name} for free, with a daily limit on screenshot reads that resets at midnight UTC. Pro removes
-        that limit for as long as your subscription is active. Editing positions and playing the computer are always free.
-        We may change limits or features; if a change makes Pro worse for you, you can cancel and ask for a refund of the
-        unused part.
+        {SITE.name} is free, with or without an account. Daily caps on screenshots and puzzles, which reset at midnight UTC,
+        stop scripts and abuse; nobody playing normally reaches them. We may change the caps or the features.
       </p>
 
-      <h3>Payments</h3>
+      <h3>Support</h3>
       <p>
-        Pro is sold by our reseller and Merchant of Record, Polar Software Inc. (polar.sh), which handles payment, tax and
-        invoices. Subscriptions renew automatically at the end of each period until you cancel. You can cancel at any time
-        from your account page; you keep Pro until the end of the period you paid for. Refunds follow our{' '}
-        <a href="/refunds">refund policy</a>.
+        You can choose to tip us through the support link when there is one. A tip is a gift: it buys no features, and it is
+        handled by the service that hosts the link, under its own terms.
       </p>
 
       <h3>Your account</h3>
       <p>
-        You sign in with Google or an email link. Keep access to your email account safe; anyone who can read it can sign
+        You only need an account to keep your progress on every device. You sign in with Google or an email link. Keep access to your email account safe; anyone who can read it can sign
         in as you. You can see and sign out your devices from the account page. Ask us at {SITE.contact} to delete your
         account.
       </p>
@@ -66,7 +62,8 @@ export default function Terms() {
 
       <h3>Changes and contact</h3>
       <p>
-        We may update these terms and will change the date above when we do. Questions: {SITE.contact}.
+        We may update these terms and will change the date above when we do. Questions, or a feature you would like to see:{' '}
+        <a href={`mailto:${SITE.contact}`}>{SITE.contact}</a>.
       </p>
     </main>
   );

@@ -42,7 +42,6 @@ export default function AccountMenu() {
         <span className="account-pop" role="menu">
           <span className="account-email">{me.user.email}</span>
           <Link href="/account" role="menuitem">Account</Link>
-          {!me.pro && <Link href="/pricing" role="menuitem">Go Pro</Link>}
           <button role="menuitem" onClick={signOut}>
             Sign out
           </button>

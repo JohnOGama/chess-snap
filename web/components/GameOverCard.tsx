@@ -3,6 +3,7 @@
 import type { Color } from 'chess.js';
 import type { Outcome } from '../lib/kings';
 import { QUALITY, type Quality, type SideReport } from '../lib/moveQuality';
+import Link from 'next/link';
 import QualityIcon from './QualityIcon';
 
 export interface GameReport {
@@ -13,8 +14,8 @@ export interface GameReport {
   total: number;
 }
 
-/** The report's rows: the top three ratings, always shown and in this order (a zero is greyed). */
-const SHOWN: Quality[] = ['brilliant', 'great', 'best'];
+/** The report's rows: the three highest ratings that either side made at least once, best first. */
+const top3 = (r: GameReport) => (Object.keys(QUALITY) as Quality[]).filter((q) => r.w.counts[q] || r.b.counts[q]).slice(0, 3);
 
 /**
  * Shown over the board when a game ends: who won and how, then the game report (accuracy and how many
@@ -28,6 +29,7 @@ export default function GameOverCard({
   report,
   onClose,
   onAgain,
+  signIn,
 }: {
   end: Outcome;
   you: Color | null;
@@ -36,6 +38,8 @@ export default function GameOverCard({
   report?: GameReport;
   onClose: () => void;
   onAgain?: () => void;
+  /** Signed out: ask to sign in so the stats are kept. */
+  signIn?: boolean;
 }) {
   const side = (c: Color) => (c === 'w' ? 'White' : 'Black');
   const kind = end.winner === null ? 'draw' : you === null || end.winner === you ? 'win' : 'loss';
@@ -87,7 +91,7 @@ export default function GameOverCard({
               </div>
             )}
             <ul className="report-rows">
-              {SHOWN.map((q) => (
+              {top3(report).map((q) => (
                 <li key={q} style={{ color: QUALITY[q].color }}>
                   <span className="report-label">
                     <QualityIcon quality={q} size={18} />
@@ -112,6 +116,11 @@ export default function GameOverCard({
             </button>
           )}
         </div>
+        {signIn && (
+          <p className="save-note">
+            Sign in if you want to save your progress. <Link href="/signin?next=/">Sign in</Link>
+          </p>
+        )}
       </div>
     </>
   );

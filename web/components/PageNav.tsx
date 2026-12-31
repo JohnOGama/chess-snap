@@ -12,7 +12,6 @@ export default function PageNav() {
         </Link>
         <span className="nav-links">
           <Link href="/puzzles">Puzzles</Link>
-          <Link href="/pricing">Pricing</Link>
           <AccountMenu />
         </span>
       </nav>

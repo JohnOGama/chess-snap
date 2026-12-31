@@ -26,6 +26,7 @@ export async function migrate(): Promise<void> {
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS puzzles INT NOT NULL DEFAULT 0;
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS solved INT NOT NULL DEFAULT 0;
     ALTER TABLE streak ADD COLUMN IF NOT EXISTS last_day DATE;
+    ALTER TABLE streak ADD COLUMN IF NOT EXISTS tries INT NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS puzzle_solved (
       subject TEXT NOT NULL,
       puzzle_id TEXT NOT NULL,

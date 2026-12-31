@@ -5,7 +5,7 @@ import PageNav from '../../components/PageNav';
 import { authClient } from '../../lib/auth-client';
 
 export default function SignIn() {
-  const [next, setNext] = useState('/play');
+  const [next, setNext] = useState('/');
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ export default function SignIn() {
       <PageNav />
       <section className="card-panel">
         <h2>Sign in</h2>
-        <p className="muted">Keep your Pro plan and daily count on any device. No password.</p>
+        <p className="muted">An account saves your progress and your Pro plan on every device. You can play without one. No password.</p>
         <button
           className="primary wide"
           onClick={async () => {

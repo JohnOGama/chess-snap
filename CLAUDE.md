@@ -1,8 +1,8 @@
 # Chess Snap
 
-Turn a screenshot of a chess board into a position you can fix and play against the computer. Free to start (3 screenshot reads a day), unlimited with Pro.
+Turn a screenshot of a chess challenge (the kind people share on Facebook) into a board you can check, then see the answer or try it against the computer. One page: Snap at `/`, plus Puzzles. Free for everyone, no account needed (daily caps only stop abuse); signing in saves your progress on every device, and an optional tip link supports the site. Pro and pricing are switched off.
 
-npm workspaces: `api/` (NestJS 12 on Express 5, ESM) and `web/` (Next.js 16 App Router). Not a git repository.
+npm workspaces: `api/` (NestJS 12 on Express 5, ESM) and `web/` (Next.js 16 App Router). A git repository.
 
 ## Commands
 
@@ -19,7 +19,7 @@ The rules live in one file per area, imported below. Keep each file current: a b
 - How the system fits together: API, web, proxy, database, env. @docs/claude/architecture.md
 - Board reading rules: upload, board detection, piece templates, turn guess, errors, cropper. @docs/claude/board-reading.md
 - Editor rules: piece picker, Undo toast, new board, side to move. @docs/claude/editor.md
-- Play rules: Stockfish worker, strengths, best-move arrow, undo, licence of the engine. @docs/claude/play.md
+- Play rules: Stockfish worker, strengths, Show the answer, undo, licence of the engine. @docs/claude/play.md
 - Landing page rules: hero mate-in-2 puzzle, solved card, confetti, How it works animations, copy. @docs/claude/landing.md
 - Sound rules: synthesized move sounds, mute, sounds page, debug panel. @docs/claude/sound.md
 - Progress rules: shared links, puzzles by level, day streak, stats, milestone badges. @docs/claude/progress.md

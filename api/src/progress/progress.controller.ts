@@ -2,13 +2,20 @@ import { BadRequestException, Controller, Get, HttpException, Param, Post, Query
 import type { Request, Response } from 'express';
 import { resolveSubject } from '../account/subject.js';
 import { UsageService } from '../usage/usage.service.js';
-import { dayFrom, getStreak, KINDS, markSolved, record, RESULTS, solvedPuzzles, type Kind, type Result } from './progress.js';
+import { addTry, dayFrom, getStreak, KINDS, markSolved, record, RESULTS, solvedPuzzles, type Kind, type Result } from './progress.js';
 
 @Controller('streak')
 export class StreakController {
   @Get()
   async get(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Query('day') day?: string) {
     return getStreak((await resolveSubject(req, res)).subject, dayFrom(day));
+  }
+
+  /** Called when a challenge starts or restarts: one try in the stats. */
+  @Post('try')
+  async try(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await addTry((await resolveSubject(req, res)).subject);
+    return {};
   }
 
   /** Called once after every finished game or puzzle; `day` is the browser's local date. */

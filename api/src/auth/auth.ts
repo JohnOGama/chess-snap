@@ -25,7 +25,6 @@ if (polarClient) {
         checkout({
           products: [
             { productId: env.POLAR_PRODUCT_MONTHLY_ID!, slug: 'pro-monthly' },
-            { productId: env.POLAR_PRODUCT_YEARLY_ID!, slug: 'pro-yearly' },
           ],
           successUrl,
           authenticatedUsersOnly: true,

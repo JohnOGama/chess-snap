@@ -49,7 +49,7 @@
 
 .section { margin-top: 88px; }
 .panel { background: var(--soft); border-radius: 18px; padding: 20px; }
-.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; }
 .card { background: var(--soft); border-radius: 22px; padding: 20px 20px 24px; }
 .card h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .art { height: 150px; display: grid; place-items: center; margin-bottom: 24px; }
@@ -98,7 +98,7 @@
 
 @media (max-width: 760px) {
   .landing-nav { padding-top: 48px; }
-  .cards { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
 }
 
 
@@ -178,16 +178,11 @@
 @keyframes picker-in { from { opacity: 0; transform: translateY(8px) scale(0.85); } to { opacity: 1; transform: none; } }
 @keyframes choose { from { background: transparent; box-shadow: none; } 50% { transform: scale(1.15); } to { transform: none; } }
 
-/* Play: the knight is pressed, then its moves appear one by one, clockwise. */
-.card-play:is(:hover, :focus-visible) .knight-moves img { animation: press 0.45s ease-out both; }
-.card-play:is(:hover, :focus-visible) .knight-moves span:has(img) { animation: lift 0.45s ease-out both; }
-.card-play:is(:hover, :focus-visible) .knight-moves i { animation: move-dot 0.3s calc(0.45s + var(--i) * 0.12s) ease-out both; }
-@keyframes press {
-  0% { transform: none; }
-  35% { transform: scale(0.78) translateY(2px); }
-  70% { transform: scale(1.12); }
-  100% { transform: none; }
-}
-@keyframes lift { 35%, 100% { background: rgba(255, 214, 64, 0.75); } }
-@keyframes move-dot { from { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
+/* Puzzles: the five level pieces, the first two passed (green); on hover they hop one after another. */
+.level-hops { display: flex; gap: 6px; }
+.level-hops span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #fff; box-shadow: 0 1px 2px rgba(17, 18, 20, 0.08); }
+.level-hops span.done { background: #dcfce7; box-shadow: inset 0 0 0 2px #22c55e; }
+.level-hops img { width: 30px; height: 30px; }
+.card-puzzles:is(:hover, :focus-visible) .level-hops span { animation: level-hop 0.5s calc(var(--i) * 0.12s) cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes level-hop { 40% { transform: translateY(-12px); } 100% { transform: none; } }
 .free .actions { margin-top: 0; }
