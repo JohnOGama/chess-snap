@@ -2,18 +2,27 @@
 
 import { Chess, type Square } from 'chess.js';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
-import { TIERS } from '../lib/progress';
+import { QUALITY } from '../lib/moveQuality';
+import { shareUrl, TIERS } from '../lib/progress';
+import { useSettings } from '../lib/settings';
 import { playMove } from '../lib/sound';
 import { refreshFriends, shareLink } from '../lib/useFriends';
 import { useMarks } from '../lib/useMarks';
+import { useMoveQuality } from '../lib/useMoveQuality';
 import { refreshProgress } from '../lib/useProgress';
 import { kingStyles, outcome, type Outcome } from '../lib/kings';
+import BoardSettings from './BoardSettings';
 import Captured from './Captured';
 import GameOverCard from './GameOverCard';
+import GameTools from './GameTools';
 import { saveGame } from '../lib/history';
 import MilestoneCard from './MilestoneCard';
+import MoveBadge from './MoveBadge';
+import MoveList from './MoveList';
+import QualityIcon from './QualityIcon';
 import ToolIcon from './ToolIcon';
 
 interface View {
@@ -44,7 +53,8 @@ const sideName = (s: 'w' | 'b') => (s === 'w' ? 'White' : 'Black');
 
 /**
  * A live game against a friend. Moves go to the API; the other player's moves arrive through one
- * request that the server holds open until something changes (long polling).
+ * request that the server holds open until something changes (long polling). The board, move list,
+ * tools, ratings and report are the computer game's (MoveList, GameTools, useMoveQuality).
  */
 export default function OnlineGame({ id }: { id: string }) {
   const [g, setG] = useState<View | null>(null);
@@ -54,8 +64,14 @@ export default function OnlineGame({ id }: { id: string }) {
   const [endClosed, setEndClosed] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [fenCopied, setFenCopied] = useState(false);
   const [milestone, setMilestone] = useState<number | null>(null);
+  // Ply shown when looking back through the moves; null shows the live game.
+  const [view, setView] = useState<number | null>(null);
   const marks = useMarks();
+  const settings = useSettings();
+  const router = useRouter();
   const seen = useRef<number | null>(null);
 
   // Load, then keep one waiting request open; each answer is the newest game.
@@ -89,14 +105,21 @@ export default function OnlineGame({ id }: { id: string }) {
   }, [id]);
 
   const chess = g ? replay(g.fen, g.moves) : null;
+  const history = chess ? chess.history({ verbose: true }) : null;
+  const over = g?.status === 'over';
+  // While the game is live only your own moves are rated: rating the other player's moves would tell you
+  // when they blundered, which is engine help against a person. Once it is over, every move shows its rating and the report.
+  const mine = (i: number) => !!g?.you && history?.[i]?.color === g.you;
+  const { qualities, report } = useMoveQuality(g?.fen ?? '', history, settings.quality || over, (i) => settings.quality && mine(i));
 
-  // Sound for moves that arrive from the other player, and the end of the game.
+  // Sound for moves that arrive from the other player, and the end of the game. A new move shows the live game.
   useEffect(() => {
     if (!g || !chess) return;
     const count = g.moves.length;
     if (seen.current !== null && count > seen.current) {
       const last = chess.history({ verbose: true }).at(-1);
       if (last && last.color !== g.you) playMove(last, { check: chess.inCheck(), mate: chess.isCheckmate() });
+      setView(null);
     }
     seen.current = count;
   }, [g?.version]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -137,11 +160,16 @@ export default function OnlineGame({ id }: { id: string }) {
       </section>
     );
   }
-  if (!g || !chess) return <div className="layout" />;
+  if (!g || !chess || !history) return <div className="layout" />;
 
   const myTurn = g.status === 'active' && chess.turn() === g.you;
   const orientation = (g.you === 'b') !== flipped ? 'black' : 'white';
   const opponent = g.you === 'w' ? g.black : g.white;
+  const ply = view ?? history.length;
+  const viewing = ply < history.length;
+  const showPly = (p: number) => setView(p >= history.length ? null : Math.max(0, p));
+  const shown = qualities.map((q, i) => (over || mine(i) ? q : null));
+  const rate = settings.quality || over;
 
   const move = async (from: Square, to: Square) => {
     if (!myTurn) return false;
@@ -163,9 +191,9 @@ export default function OnlineGame({ id }: { id: string }) {
   };
 
   const styles: Record<string, React.CSSProperties> = {};
-  const last = chess.history({ verbose: true }).at(-1);
+  const last = history[ply - 1];
   if (last) styles[last.from] = styles[last.to] = { backgroundColor: GOLD };
-  if (selected) {
+  if (selected && !viewing) {
     styles[selected] = { backgroundColor: 'rgba(247, 213, 90, 0.85)' };
     for (const m of chess.moves({ square: selected, verbose: true })) {
       styles[m.to] = { ...styles[m.to], backgroundImage: m.captured ? RING : DOT };
@@ -178,7 +206,8 @@ export default function OnlineGame({ id }: { id: string }) {
     const winner = g.result === 'draw' ? null : g.result;
     end = g.reason === 'resigned' ? { winner, reason: 'resigned' } : (outcome(chess) ?? { winner, reason: g.reason ?? 'agreement' });
   }
-  for (const [sq, style] of Object.entries(kingStyles(chess, end))) styles[sq] = { ...styles[sq], ...style };
+  const kings = viewing ? kingStyles(new Chess(history[ply].before), null) : kingStyles(chess, end);
+  for (const [sq, style] of Object.entries(kings)) styles[sq] = { ...styles[sq], ...style };
 
   const link = `${typeof location === 'undefined' ? '' : location.origin}/game/${id}`;
   let title: string;
@@ -188,23 +217,22 @@ export default function OnlineGame({ id }: { id: string }) {
   else if (g.you) title = g.result === g.you ? 'You win' : 'You lose';
   else title = `${sideName(g.result!)} wins`;
   const reason = { checkmate: 'by checkmate', resigned: 'by resignation', stalemate: 'by stalemate', draw: '' }[g.reason ?? ''] ?? '';
-
-  const sans = chess.history();
-  const blackStarts = g.fen.split(' ')[1] === 'b';
-  const list = [...(blackStarts ? ['…'] : []), ...sans];
+  const q = ply > 0 ? shown[ply - 1] : null;
 
   return (
     <div className="layout">
+      <BoardSettings />
       {/* Right-click marks squares, so the browser menu stays closed on the board. */}
       <div className="board with-captures" onContextMenu={(e) => e.preventDefault()}>
         <Chessboard
           options={{
             id: `online-${id}`,
-            position: chess.fen(),
+            position: viewing ? history[ply].before : chess.fen(),
             boardOrientation: orientation,
             squareStyles: { ...styles, ...marks.styles },
             onSquareRightClick: ({ square }) => marks.toggle(square),
-            canDragPiece: ({ piece }) => myTurn && piece.pieceType[0] === g.you,
+            // Looking back at an earlier move, pieces stay put; a click returns to the game.
+            canDragPiece: ({ piece }) => !viewing && myTurn && piece.pieceType[0] === g.you,
             onPieceDrop: ({ sourceSquare, targetSquare }) => {
               marks.clear();
               if (!targetSquare) return false;
@@ -214,6 +242,7 @@ export default function OnlineGame({ id }: { id: string }) {
             },
             onSquareClick: ({ square }) => {
               marks.clear();
+              if (viewing) return setView(null);
               const target = square as Square;
               if (selected && chess.moves({ square: selected, verbose: true }).some((m) => m.to === target)) {
                 move(selected, target);
@@ -223,15 +252,26 @@ export default function OnlineGame({ id }: { id: string }) {
             },
           }}
         />
-        <Captured fen={chess.fen()} bottom={orientation === 'white' ? 'w' : 'b'} />
+        {rate && last && (over || mine(ply - 1)) && <MoveBadge square={last.to} quality={q} orientation={orientation} />}
+        <Captured fen={viewing ? history[ply].before : chess.fen()} bottom={orientation === 'white' ? 'w' : 'b'} />
         {milestone && <MilestoneCard at={milestone} onClose={() => setMilestone(null)} />}
-        {end && !milestone && !endClosed && <GameOverCard end={end} you={g.you ?? null} onClose={() => setEndClosed(true)} />}
+        {end && !milestone && !endClosed && !viewing && (
+          <GameOverCard end={end} you={g.you ?? null} them={opponent?.name} report={report} onClose={() => setEndClosed(true)} />
+        )}
       </div>
 
       <aside>
         <header className="panel-head">
           <h2 aria-live="polite">{title}</h2>
           <p>{g.status === 'over' ? `${reason ? `${reason[0].toUpperCase()}${reason.slice(1)}. ` : ''}It counts for both streaks.` : 'Live game. Moves appear on both screens.'}</p>
+          {rate && last && q && (
+            <p className="quality-line" style={{ color: `color-mix(in srgb, ${QUALITY[q].color} 80%, var(--ink))` }}>
+              <QualityIcon quality={q} size={22} />
+              <span>
+                <b>{last.san}</b> {QUALITY[q].phrase}
+              </span>
+            </p>
+          )}
         </header>
 
         {g.status === 'waiting' && !g.canJoin && (
@@ -276,39 +316,59 @@ export default function OnlineGame({ id }: { id: string }) {
           })}
         </ul>
 
-        <h3 className="panel-label">Moves</h3>
-        <ol className="moves">
-          {Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => (
-            <li key={i}>
-              <span>{list[i * 2]}</span>
-              <span>{list[i * 2 + 1]}</span>
-            </li>
-          ))}
-        </ol>
-        {!sans.length && <p className="muted small">No moves yet.</p>}
-
-        <div className="panel-foot tools">
+        <MoveList history={history} blackStarts={g.fen.split(' ')[1] === 'b'} qualities={shown} ply={ply} onShow={showPly} />
+        {/* No Best move, Undo or Restart here: a live game against a person cannot ask the engine or be taken back. */}
+        <GameTools
+          ply={ply}
+          total={history.length}
+          onShow={showPly}
+          main={
+            <button
+              className="tool-share"
+              title="A link anyone can open to play this position, no sign-in needed"
+              onClick={async () => {
+                setLinkCopied(await shareLink(shareUrl(location.origin, chess.fen()), 'Chess Snap position'));
+                setTimeout(() => setLinkCopied(false), 2000);
+              }}
+            >
+              <ToolIcon name="share" />
+              {linkCopied ? 'Link copied' : 'Share'}
+            </button>
+          }
+        >
           {g.status === 'active' && g.you && (
             <button
               className="tool-resign"
+              title="Give up this game. It counts as a loss."
               onClick={async () => {
                 if (!confirm('Resign this game? It counts as a loss.')) return;
                 await fetch(`/api/games/${id}/resign`, { method: 'POST' });
               }}
             >
               <ToolIcon name="flag" />
-              Resign
+              <span>Resign</span>
             </button>
           )}
-          <button onClick={() => setFlipped(!flipped)}>
+          <button title="Flip the board" onClick={() => setFlipped(!flipped)}>
             <ToolIcon name="flip" />
-            Flip board
+            <span>Flip</span>
           </button>
-          <Link href="/profile?tab=friends" className="button-link">
+          <button
+            title="Copy the position as FEN"
+            onClick={async () => {
+              await navigator.clipboard.writeText(chess.fen());
+              setFenCopied(true);
+              setTimeout(() => setFenCopied(false), 2000);
+            }}
+          >
+            <ToolIcon name="copy" />
+            <span>{fenCopied ? 'Copied' : 'FEN'}</span>
+          </button>
+          <button title="Your friends and games" onClick={() => router.push('/profile?tab=friends')}>
             <ToolIcon name="friends" />
-            Friends
-          </Link>
-        </div>
+            <span>Friends</span>
+          </button>
+        </GameTools>
       </aside>
     </div>
   );

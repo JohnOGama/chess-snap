@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useHistory } from '../lib/history';
-import { refreshFriends, useFriends } from '../lib/useFriends';
+import { useFriends } from '../lib/useFriends';
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import { FriendsCard, FriendsSignIn, GamesCard, InviteCard, Leaderboard } from './Friends';
@@ -22,13 +22,6 @@ export default function Profile({ tab: asked }: { tab?: string }) {
   const games = useHistory();
   const [tab, setTab] = useState<Tab>(asked && asked in TABS ? (asked as Tab) : 'overview');
   const signedIn = !!me?.user;
-
-  // Challenges arrive without a push; look again every 15 s while the profile is open.
-  useEffect(() => {
-    if (!signedIn) return;
-    const timer = setInterval(refreshFriends, 15_000);
-    return () => clearInterval(timer);
-  }, [signedIn]);
 
   /** Tabs switch at once; the address follows so a refresh or Back keeps the tab. */
   const go = (t: Tab) => {

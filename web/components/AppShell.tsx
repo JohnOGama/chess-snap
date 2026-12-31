@@ -7,7 +7,9 @@ import { streakNote } from '../lib/progress';
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import AccountMenu from './AccountMenu';
+import ChallengeToast from './ChallengeToast';
 import MoreSheet from './MoreSheet';
+import TestModeBanner from './TestModeBanner';
 import SoundToggle from './SoundToggle';
 import ThemeToggle from './ThemeToggle';
 import TrailLoading from './TrailLoading';
@@ -73,7 +75,8 @@ const icons = {
  * Full-window app frame for /play, /puzzles and /profile: a dark rail (bottom bar on phones) with the
  * pages, your streak, sound and account; the page fills the rest.
  */
-export default function AppShell({ children }: { children: React.ReactNode }) {
+/** `banner` puts the test-mode banner across the top (only /play asks for it). */
+export default function AppShell({ children, banner = false }: { children: React.ReactNode; banner?: boolean }) {
   const path = usePathname();
   const { me } = useMe();
   const progress = useProgress();
@@ -107,6 +110,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="shell">
+      {banner && <TestModeBanner />}
       <nav className="rail" aria-label="Main">
         <Link href="/" className="rail-brand" aria-label="Chess Snap home">
           ♞
@@ -157,6 +161,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </main>
       {more && <MoreSheet onClose={closeMore} />}
+      <ChallengeToast />
     </div>
   );
 }

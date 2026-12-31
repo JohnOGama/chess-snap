@@ -7,12 +7,10 @@ import { saveGame, uciOf } from '../lib/history';
 import { Chessboard, defaultPieces, type Arrow } from 'react-chessboard';
 import { bestMove, fromUci, LEVELS, type Level } from '../lib/engine';
 import { shareUrl } from '../lib/progress';
-import { useEvals } from '../lib/analysis';
-import { accuracy, classify, lossOf, QUALITY, type Quality, type SideReport } from '../lib/moveQuality';
-import { isBook } from '../lib/openings';
+import { QUALITY } from '../lib/moveQuality';
 import { useSettings } from '../lib/settings';
-import { useFloating } from '../lib/useFloating';
 import { useMarks } from '../lib/useMarks';
+import { useMoveQuality } from '../lib/useMoveQuality';
 import { playMove } from '../lib/sound';
 import { newGame } from '../lib/useFriends';
 import { recordResult } from '../lib/useProgress';
@@ -20,21 +18,12 @@ import { kingStyles, outcome } from '../lib/kings';
 import BoardSettings from './BoardSettings';
 import Captured from './Captured';
 import MoveBadge from './MoveBadge';
+import MoveList from './MoveList';
 import QualityIcon from './QualityIcon';
 import GameOverCard from './GameOverCard';
+import GameTools from './GameTools';
 import MilestoneCard from './MilestoneCard';
 import ToolIcon from './ToolIcon';
-
-// Figurine notation: 'Nf3' shows a knight icon in the mover's colour, then 'f3'. Pawn moves and castling stay text.
-function figurine(m: { san: string; color: 'w' | 'b'; piece: string }) {
-  if (m.piece === 'p' || m.san.startsWith('O-')) return m.san;
-  return (
-    <>
-      <img className="move-piece" src={`/sets/cburnett/${m.color}${m.piece.toUpperCase()}.svg`} alt={m.san[0]} />
-      {m.san.slice(1)}
-    </>
-  );
-}
 
 const PROMOTIONS = ['q', 'r', 'b', 'n'] as const;
 
@@ -99,8 +88,6 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
     return chess;
   });
   const marks = useMarks();
-  // The tools can be dragged off the panel and left anywhere on screen.
-  const tools = useFloating('game-tools');
   const settings = useSettings();
   const router = useRouter();
   const [onlineError, setOnlineError] = useState<string | null>(null);
@@ -267,75 +254,10 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
 
   // The scanned position may start with Black to move.
   const blackStarts = fen.split(' ')[1] === 'b';
-  const offset = blackStarts ? 1 : 0;
-  // Move quality: every position is evaluated once (a second engine); each move is rated from the
-  // evaluation before and after it. Nothing is asked of the engine while the setting is off.
-  const positions = [fen, ...history.map((m) => m.after)];
-  // Rated while the setting is on, and always once the game is over (for the report).
+  // Move quality: rated while the setting is on, and always once the game is over (for the report).
   const analyze = settings.quality || !!end;
-  const evals = useEvals(analyze ? positions : []);
-  const qualities: (Quality | null)[] = [];
-  history.forEach((m, i) => {
-    const before = evals.get(positions[i]);
-    const after = evals.get(positions[i + 1]);
-    if (!analyze || !before || !after) return qualities.push(null);
-    const prev = qualities[i - 1];
-    qualities.push(
-      classify(before, after, {
-        uci: m.from + m.to + (m.promotion ?? ''),
-        piece: m.piece,
-        captured: m.captured,
-        hanging: new Chess(m.after).isAttacked(m.to, m.color === 'w' ? 'b' : 'w'),
-        book: isBook(m.after),
-        afterError: prev === 'mistake' || prev === 'blunder' || prev === 'miss',
-      }),
-    );
-  });
-  // The game report: accuracy and how many moves of each rating, per side. Ready once every move is rated.
-  const rated = qualities.filter(Boolean).length;
-  const sideReport = (color: 'w' | 'b'): SideReport => {
-    const counts = Object.fromEntries(Object.keys(QUALITY).map((q) => [q, 0])) as Record<Quality, number>;
-    const losses: number[] = [];
-    history.forEach((m, i) => {
-      const q = qualities[i];
-      if (m.color !== color || !q) return;
-      counts[q]++;
-      if (q !== 'book') losses.push(lossOf(evals.get(positions[i])!, evals.get(positions[i + 1])!));
-    });
-    return { accuracy: accuracy(losses), counts };
-  };
-  const report = { w: sideReport('w'), b: sideReport('b'), rated, total: history.length };
-
-  const moves: React.ReactNode[] = [
-    ...(blackStarts ? ['…'] : []),
-    ...history.map((m, i) => {
-      const q = qualities[i];
-      return (
-        <>
-          {figurine(m)}
-          {q && (
-            <span className="move-q" title={QUALITY[q].label}>
-              <QualityIcon quality={q} size={15} />
-            </span>
-          )}
-        </>
-      );
-    }),
-  ];
+  const { qualities, report } = useMoveQuality(fen, history, analyze, () => settings.quality);
   const showPly = (p: number) => setView(p >= history.length ? null : Math.max(0, p));
-
-  // Left and right arrows step through the moves, like any chess site.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return;
-      if (e.key === 'ArrowLeft') showPly(ply - 1);
-      else if (e.key === 'ArrowRight') showPly(ply + 1);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
 
   return (
     <div className="layout">
@@ -509,153 +431,101 @@ export default function Game({ fen, onEdit, review }: { fen: string; onEdit?: ()
           </>
         )}
 
-        <h3 className="panel-label">Moves</h3>
-        <ol className="moves">
-          {Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => (
-            <li key={i}>
-              {[i * 2, i * 2 + 1].map((k) => {
-                const p = k - offset + 1; // ply reached after this move
-                if (k >= moves.length) return <span key={k} />;
-                if (p < 1) return <span key={k}>{moves[k]}</span>;
-                return (
-                  <button
-                    key={k}
-                    className="move"
-                    aria-current={p === ply ? 'true' : undefined}
-                    onClick={() => showPly(p)}
-                  >
-                    {moves[k]}
-                  </button>
-                );
-              })}
-            </li>
-          ))}
-        </ol>
-        {!history.length && <p className="muted small">No moves yet.</p>}
+        <MoveList history={history} blackStarts={blackStarts} qualities={qualities} ply={ply} onShow={showPly} />
         {/* Two main actions on top, then the other tools as one icon bar with small labels. */}
-        <div ref={tools.ref} className={`panel-foot game-tools${tools.floating ? ' floating' : ''}`} style={tools.style}>
-          <div className="tool-grip">
-            <span
-              className="grip"
-              role="button"
-              tabIndex={-1}
-              title="Drag to move these tools anywhere. Double-click to put them back."
-              aria-label="Move the game tools"
-              {...tools.gripProps}
-            >
-              <svg viewBox="0 0 24 8" aria-hidden>
-                {[4, 9, 14, 19, 24].map((x) => [2, 6].map((y) => <circle key={`${x}-${y}`} cx={x - 2} cy={y} r="1.3" />))}
-              </svg>
-            </span>
-            {tools.floating && (
-              <button className="dock" title="Put the tools back in the panel" onClick={tools.dock}>
-                Put back
+        <GameTools
+          ply={ply}
+          total={history.length}
+          onShow={showPly}
+          main={
+            <>
+              <button
+                className="tool-best"
+                disabled={!myTurn || game.isGameOver()}
+                title="Ask the engine for the strongest move here"
+                onClick={async () => {
+                  const position = game.fen();
+                  const uci = await bestMove(position);
+                  if (uci && game.fen() === position) {
+                    setHint({
+                      startSquare: uci.slice(0, 2),
+                      endSquare: uci.slice(2, 4),
+                      color: 'rgba(34, 197, 94, 0.8)',
+                    });
+                  }
+                }}
+              >
+                <ToolIcon name="best" />
+                Best move
               </button>
-            )}
-          </div>
-          <div className="tool-main">
-            <button
-              className="tool-best"
-              disabled={!myTurn || game.isGameOver()}
-              title="Ask the engine for the strongest move here"
-              onClick={async () => {
-                const position = game.fen();
-                const uci = await bestMove(position);
-                if (uci && game.fen() === position) {
-                  setHint({
-                    startSquare: uci.slice(0, 2),
-                    endSquare: uci.slice(2, 4),
-                    color: 'rgba(34, 197, 94, 0.8)',
-                  });
-                }
-              }}
-            >
-              <ToolIcon name="best" />
-              Best move
-            </button>
-            <button
-              className="tool-share"
-              title="A link anyone can open to play this position, no sign-in needed"
-              onClick={async () => {
-                const url = shareUrl(location.origin, game.fen());
-                if (navigator.share) {
-                  await navigator.share({ title: 'Chess Snap position', url }).catch(() => {});
-                } else {
-                  await navigator.clipboard.writeText(url);
-                  setLinkCopied(true);
-                  setTimeout(() => setLinkCopied(false), 2000);
-                }
-              }}
-            >
-              <ToolIcon name="share" />
-              {linkCopied ? 'Link copied' : 'Share'}
-            </button>
-          </div>
-          {/* Step through the moves: first position, back, forward, back to the game. Arrow keys too. */}
-          <div className="tool-nav" role="toolbar" aria-label="Moves">
-            <button title="First position" aria-label="First position" disabled={ply === 0} onClick={() => showPly(0)}>
-              <ToolIcon name="start" />
-            </button>
-            <button title="Previous move (←)" aria-label="Previous move" disabled={ply === 0} onClick={() => showPly(ply - 1)}>
-              <ToolIcon name="prev" />
-            </button>
-            <button title="Next move (→)" aria-label="Next move" disabled={!viewing} onClick={() => showPly(ply + 1)}>
-              <ToolIcon name="next" />
-            </button>
-            <button title="Back to the game" aria-label="Back to the game" disabled={!viewing} onClick={() => setView(null)}>
-              <ToolIcon name="end" />
-            </button>
-          </div>
-          <div className="tool-bar" role="toolbar" aria-label="Game tools">
-            <button
-              title="Take back your last move"
-              disabled={!history.length}
-              onClick={() => {
-                game.undo();
-                // Against the computer, take back its reply too so it is your move again.
-                if (vs === 'computer' && game.turn() !== you && game.history().length) game.undo();
-                clearPremove();
-                refresh();
-              }}
-            >
-              <ToolIcon name="undo" />
-              <span>Undo</span>
-            </button>
-            <button
-              title="Start this position again"
-              disabled={!history.length}
-              onClick={() => {
-                game.load(fen);
-                recorded.current = false;
-                clearPremove();
-                refresh();
-              }}
-            >
-              <ToolIcon name="restart" />
-              <span>Restart</span>
-            </button>
-            <button title="Flip the board" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>
-              <ToolIcon name="flip" />
-              <span>Flip</span>
-            </button>
-            <button
-              title="Copy the position as FEN"
-              onClick={async () => {
-                await navigator.clipboard.writeText(game.fen());
-                setCopied(true);
-              }}
-            >
-              <ToolIcon name="copy" />
-              <span>{copied ? 'Copied' : 'FEN'}</span>
-            </button>
-            {onEdit && (
-              <button title="Change the pieces" onClick={onEdit}>
-                <ToolIcon name="edit" />
-                <span>Edit</span>
+              <button
+                className="tool-share"
+                title="A link anyone can open to play this position, no sign-in needed"
+                onClick={async () => {
+                  const url = shareUrl(location.origin, game.fen());
+                  if (navigator.share) {
+                    await navigator.share({ title: 'Chess Snap position', url }).catch(() => {});
+                  } else {
+                    await navigator.clipboard.writeText(url);
+                    setLinkCopied(true);
+                    setTimeout(() => setLinkCopied(false), 2000);
+                  }
+                }}
+              >
+                <ToolIcon name="share" />
+                {linkCopied ? 'Link copied' : 'Share'}
               </button>
-            )}
-          </div>
-        </div>
+            </>
+          }
+        >
+          <button
+            title="Take back your last move"
+            disabled={!history.length}
+            onClick={() => {
+              game.undo();
+              // Against the computer, take back its reply too so it is your move again.
+              if (vs === 'computer' && game.turn() !== you && game.history().length) game.undo();
+              clearPremove();
+              refresh();
+            }}
+          >
+            <ToolIcon name="undo" />
+            <span>Undo</span>
+          </button>
+          <button
+            title="Start this position again"
+            disabled={!history.length}
+            onClick={() => {
+              game.load(fen);
+              recorded.current = false;
+              clearPremove();
+              refresh();
+            }}
+          >
+            <ToolIcon name="restart" />
+            <span>Restart</span>
+          </button>
+          <button title="Flip the board" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>
+            <ToolIcon name="flip" />
+            <span>Flip</span>
+          </button>
+          <button
+            title="Copy the position as FEN"
+            onClick={async () => {
+              await navigator.clipboard.writeText(game.fen());
+              setCopied(true);
+            }}
+          >
+            <ToolIcon name="copy" />
+            <span>{copied ? 'Copied' : 'FEN'}</span>
+          </button>
+          {onEdit && (
+            <button title="Change the pieces" onClick={onEdit}>
+              <ToolIcon name="edit" />
+              <span>Edit</span>
+            </button>
+          )}
+        </GameTools>
       </aside>
     </div>
   );

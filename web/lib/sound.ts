@@ -177,6 +177,13 @@ export function playMove(move: { piece: string; captured?: string }, after: { ch
   }
 }
 
+/** Brilliant move: a quick upward sparkle, then a bright bell chord that twinkles out. */
+export function playBrilliant() {
+  if (isMuted()) return;
+  tone('sine', 880, 1760, 0, 0.12, 0.05);
+  [1319, 1661, 1976, 2637].forEach((f, i) => tone('sine', f, f, 0.1 + i * 0.045, 0.7 - i * 0.1, 0.07 - i * 0.012));
+}
+
 /** Wrong move: a low buzz. */
 export function playWrong() {
   if (isMuted()) return;

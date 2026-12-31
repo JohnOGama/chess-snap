@@ -9,6 +9,9 @@ export const polarClient = process.env.POLAR_ACCESS_TOKEN
     })
   : null;
 
+/** Polar is set up but not live: checkout takes test cards, so the web shows its test-mode banner. */
+export const testMode = (env: NodeJS.ProcessEnv = process.env) => !!env.POLAR_ACCESS_TOKEN && env.POLAR_SERVER !== 'production';
+
 /**
  * Stores when Pro ends. Normally only moves forward, so a late or repeated webhook never shortens Pro.
  * `revoke` stores the value as given (Polar's current state is the truth, e.g. a refund).

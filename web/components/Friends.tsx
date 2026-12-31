@@ -8,10 +8,11 @@ import { deleteGame, friendLink, newGame, shareLink, useFriends, type OpenGame }
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import { FLAME } from './Stats';
+import ToolIcon from './ToolIcon';
 import Who from './Who';
 
 /** Sharing links (the button says "Copied" for 2 s) and starting online games. */
-function useActions() {
+export function useActions() {
   const router = useRouter();
   const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -163,7 +164,7 @@ export function Leaderboard() {
               <Who name={f.name} />
               <span className="board-who">
                 <b>
-                  {f.name}
+                  {f.id === 'me' ? f.name : <Link href={`/profile/${f.id}`}>{f.name}</Link>}
                   {f.id === 'me' && <span className="you">You</span>}
                 </b>
                 <span className="muted small">
@@ -188,6 +189,7 @@ export function Leaderboard() {
               <span className="board-action">
                 {f.record && (
                   <button disabled={busy} onClick={() => start(f.id)}>
+                    <ToolIcon name="challenge" />
                     Challenge
                   </button>
                 )}
@@ -224,8 +226,10 @@ export function FriendsCard({ onMore }: { onMore: () => void }) {
         <ul className="faces">
           {friends.slice(0, 10).map((f) => (
             <li key={f.id} title={`${f.name}: ${f.current}-day streak`}>
-              <Who name={f.name} />
-              <span>{f.name}</span>
+              <Link href={`/profile/${f.id}`}>
+                <Who name={f.name} />
+                <span>{f.name}</span>
+              </Link>
             </li>
           ))}
         </ul>

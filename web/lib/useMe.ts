@@ -13,6 +13,8 @@ export interface Me {
   usage: Record<Feature, number>;
   limits: Record<Feature, number>;
   resetsAt: string;
+  /** Polar runs in sandbox: checkout takes test cards. */
+  testMode: boolean;
 }
 
 async function fetchMe(sync = false): Promise<Me | null> {

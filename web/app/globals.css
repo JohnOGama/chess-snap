@@ -645,7 +645,7 @@ button.wide { width: 100%; }
   .path .tile-piece { width: 38px; height: 38px; }
 }
 /* The board: bigger, flat, square corners (no border radius, no shadow). */
-.shell-main .layout > .board { width: min(calc(100% - 48px), calc(100dvh - 96px)); }
+.shell-main .layout > .board { width: min(calc(100% - 48px), calc(100dvh - 96px - var(--banner, 0px))); }
 .shell-main .layout > .board > div:first-child,
 .shell-main .layout > .board > .stage { border-radius: 0; box-shadow: none; }
 .shell-main .stage:hover, .shell-main .stage:focus-within { box-shadow: none; }
@@ -721,7 +721,7 @@ button.wide { width: 100%; }
 
 /* Captured pieces: a strip above the board (top side, left) and below it (bottom side, right).
    The game board is a little smaller than other boards to leave room, clear of Back and the footer. */
-.shell-main .layout > .board.with-captures { width: min(calc(100% - 48px), calc(100dvh - 170px)); }
+.shell-main .layout > .board.with-captures { width: min(calc(100% - 48px), calc(100dvh - 170px - var(--banner, 0px))); }
 .captured { position: absolute; display: flex; align-items: center; height: 28px; padding: 0 8px; border-radius: 999px; background: #efede8; pointer-events: none; }
 .captured:empty { display: none; }
 .captured-top { bottom: calc(100% + 6px); left: 0; }
@@ -795,7 +795,7 @@ button.wide { width: 100%; }
 .zen .shell-main .layout > aside { position: absolute; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
 .zen .shell-main .layout > aside > :not(.game-tools.floating) { display: none; }
 .zen .board-settings { right: 16px; }
-.zen .shell-main .layout > .board.with-captures { width: min(calc(100% - 48px), calc(100dvh - 120px)); }
+.zen .shell-main .layout > .board.with-captures { width: min(calc(100% - 48px), calc(100dvh - 120px - var(--banner, 0px))); }
 @media (max-width: 900px) {
   .board-settings { top: 12px; right: 12px; }
   .settings-pop { width: min(290px, calc(100vw - 24px)); }
@@ -934,7 +934,7 @@ button.wide { width: 100%; }
 .game-list li.invited + li { border-top-color: transparent; }
 .game-list-actions button { padding: 8px 16px; font-size: 14px; }
 .board-list { width: 100%; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-.board-list li { display: grid; grid-template-columns: 26px 36px minmax(0, 1fr) 60px 128px 104px; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.board-list li { display: grid; grid-template-columns: 26px 36px minmax(0, 1fr) 60px 128px 132px; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .board-list li:first-child { border-top: 0; }
 .board-list li.me { margin: 0 -12px; padding: 12px; border-radius: 14px; border-top-color: transparent; background: var(--soft); }
 .board-list li.me + li { border-top-color: transparent; }
@@ -1032,7 +1032,8 @@ button.wide { width: 100%; }
 .friends-card-actions button { padding: 9px 16px; font-size: 14px; }
 @media (max-width: 900px) {
   .profile-grid { grid-template-columns: 1fr; gap: 0; }
-  .profile-id { gap: 14px; padding-bottom: 16px; }
+  .profile-id { flex-wrap: wrap; gap: 14px; padding-bottom: 16px; }
+  .profile-id > .challenge { flex-basis: 100%; justify-content: center; }
   .profile-photo { width: 64px; height: 64px; border-radius: 18px; font-size: 28px; }
   .profile-name h1 { font-size: 22px; }
   .profile-id > .pill { display: none; }
@@ -1097,4 +1098,51 @@ button.wide { width: 100%; }
 /* Phones: while a puzzle is open, Back (top left) returns to the trail, so the level picker steps aside. */
 @media (max-width: 900px) {
   .puzzle-panel .level-strip, .puzzle-panel .panel-label { display: none; }
+}
+/* Test-mode banner (TestModeBanner.tsx): full width at the top of the landing page and /play, a rounded note on /pricing. */
+.test-banner { margin: 0; padding: 9px 16px; background: #fff1c2; color: #4d3800; font-size: 13.5px; line-height: 1.5; text-align: center; }
+.test-card { user-select: all; padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.75); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* --banner: the one-line banner's height on desktop; boards sized from the window height subtract it. */
+.shell:has(> .test-banner) { grid-template-rows: auto minmax(0, 1fr); --banner: 38px; }
+.shell > .test-banner { grid-column: 1 / -1; }
+.app > .test-banner { margin-top: 14px; border-radius: 14px; }
+:root[data-theme='dark'] body:has(.shell) .test-banner { background: #3a2f0b; color: #ffe39a; }
+:root[data-theme='dark'] body:has(.shell) .test-card { background: rgba(255, 255, 255, 0.1); }
+/* Online games: Share is the only main action, so it takes the whole row; Resign stays red in the icon bar. */
+.tool-main > :only-child { grid-column: 1 / -1; }
+.shell aside .panel-foot .tool-bar button.tool-resign:not(.primary):not(.move) { color: #b91c1c; }
+:root[data-theme='dark'] body:has(.shell) .shell aside .panel-foot .tool-bar button.tool-resign:not(.primary):not(.move) { color: #fca5a5; }
+/* Leaderboard and friends card: a friend's name opens their profile; Challenge has crossed swords. */
+.board-who b a { color: inherit; text-decoration: none; }
+.board-who b a:hover, .faces a:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+.board-action button, .profile-id .challenge, .challenge-actions .primary { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.faces a { display: flex; flex-direction: column; align-items: center; gap: 5px; max-width: 100%; color: inherit; text-decoration: none; }
+.faces a > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Friend profile (FriendProfile.tsx): Back, the header, then four stat cards. */
+.profile > button.back { margin: 0 0 12px; }
+.friend-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.shell-page .friend-stats .card { gap: 2px; margin: 0; }
+.friend-big { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.friend-big svg { width: 24px; height: 24px; color: var(--grey); }
+.friend-big.hot { color: #ea580c; }
+.friend-big.hot svg { color: currentColor; }
+.friend-big.record { gap: 4px; font-size: 15px; letter-spacing: 0; }
+@media (max-width: 900px) { .friend-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+/* Challenge card (ChallengeToast.tsx): bottom right of every app page; above the tab bar on phones. */
+.challenge-toast { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: min(360px, calc(100vw - 24px)); padding: 14px 12px 14px 16px; border-radius: 20px; background: var(--bg); box-shadow: 0 18px 48px rgba(17, 18, 20, 0.22), 0 0 0 1px var(--line); animation: toast-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.challenge-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.challenge-what b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.challenge-toast .challenge-close { align-self: start; padding: 0 8px; background: none; color: var(--grey); font-size: 20px; line-height: 1.2; }
+.challenge-toast .challenge-close:hover { background: var(--soft); color: var(--ink); }
+.challenge-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+body:has(.debug-panel) .challenge-toast { bottom: 84px; }
+/* A page that already lists the challenge with Accept (the profile's games card) would only get a copy over its buttons. */
+.shell:has(.game-list .invited) .challenge-toast { display: none; }
+/* In a game it sits just above the tools docked in the panel foot (about 205px tall), covering neither them nor the board. */
+@media (min-width: 901px) { html:not(.zen) .shell:has(aside .game-tools:not(.floating)) .challenge-toast { bottom: 228px; } }
+@media (max-width: 900px) {
+  .challenge-toast { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* Room under the page's end, so the game tools can scroll out from under the card. */
+  .shell:has(.challenge-toast) .shell-main { padding-bottom: 230px; }
 }

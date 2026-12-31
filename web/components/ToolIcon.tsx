@@ -13,6 +13,8 @@ const PATHS = {
   prev: 'M15 6l-6 6 6 6',
   next: 'M9 6l6 6-6 6',
   end: 'M18 5v14M6 6l7 6-7 6',
+  // Two crossed swords.
+  challenge: 'M4 4l10 10M12.5 16.5l4-4M14 14l5 5M20 4 10 14M11.5 16.5l-4-4M10 14l-5 5',
 } as const;
 
 export type ToolIconName = keyof typeof PATHS;

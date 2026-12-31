@@ -49,12 +49,12 @@ To support another piece style, add a folder under `api/assets/pieces/` with SVG
 
 ## Accounts and Pro (setup before launch)
 
-Free visitors get 3 screenshot reads a day (UTC). Pro is unlimited: $4.99 a month or $29.99 a year, sold through [Polar](https://polar.sh), which handles payment, tax and receipts. Everything lives in the API: Better Auth at `/api/auth/*`, the daily count in Postgres.
+Free visitors get 3 screenshot reads a day (UTC). Pro is unlimited: ₱319 a month or ₱1,919 a year, sold through [Polar](https://polar.sh), which handles payment, tax and receipts. Everything lives in the API: Better Auth at `/api/auth/*`, the daily count in Postgres.
 
 To do, once:
 
 1. **Neon**: create a project, put its connection string in `DATABASE_URL` (keep `?sslmode=verify-full`). Tables are created when the API starts.
-2. **Polar sandbox** (sandbox.polar.sh): create two recurring products, *Pro monthly* ($4.99) and *Pro yearly* ($29.99). Put their IDs in `POLAR_PRODUCT_MONTHLY_ID` / `POLAR_PRODUCT_YEARLY_ID`, an organization access token in `POLAR_ACCESS_TOKEN`, and add a webhook to `https://<your-site>/api/auth/polar/webhooks` (format *Raw*, at least the `customer.state_changed` event); its secret goes in `POLAR_WEBHOOK_SECRET`. Buy with Polar's test card to check the flow. For local webhooks use a tunnel; without one, the account page still syncs Pro right after checkout.
+2. **Polar sandbox** (sandbox.polar.sh): create two recurring products, *Pro monthly* (₱319) and *Pro yearly* (₱1,919), priced in PHP with PHP as the organization's default currency, so checkout charges what the pricing page shows. Put their IDs in `POLAR_PRODUCT_MONTHLY_ID` / `POLAR_PRODUCT_YEARLY_ID`, an organization access token in `POLAR_ACCESS_TOKEN`, and add a webhook to `https://<your-site>/api/auth/polar/webhooks` (format *Raw*, at least the `customer.state_changed` event); its secret goes in `POLAR_WEBHOOK_SECRET`. Buy with Polar's test card to check the flow. For local webhooks use a tunnel; without one, the account page still syncs Pro right after checkout.
 3. **Polar live**: repeat on polar.sh, set `POLAR_SERVER=production`, connect a payout account.
 4. **Google sign-in**: Google Cloud Console → OAuth client (Web). Authorised redirect URI: `https://<your-site>/api/auth/callback/google` (and `http://localhost:3000/api/auth/callback/google` for dev). Fill `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 5. **Email links**: verify your domain in [Resend](https://resend.com), set `RESEND_API_KEY` and `EMAIL_FROM`.
