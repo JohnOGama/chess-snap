@@ -14,8 +14,8 @@ const Speaker = ({ muted }: { muted: boolean }) => (
   </svg>
 );
 
-/** Mute switch. `compact` is the icon-and-label version for the app rail. */
-export default function SoundToggle({ compact = false }: { compact?: boolean }) {
+/** Mute switch. `compact` is the icon-and-label version for the app rail, `row` the phone menu's row with a switch. */
+export default function SoundToggle({ compact = false, row = false }: { compact?: boolean; row?: boolean }) {
   const [muted, setState] = useState(false);
   useEffect(() => setState(isMuted()), []);
   const toggle = () => {
@@ -23,6 +23,15 @@ export default function SoundToggle({ compact = false }: { compact?: boolean }) 
     setState(!muted);
   };
 
+  if (row) {
+    return (
+      <button className="sheet-row" role="switch" aria-checked={!muted} onClick={toggle}>
+        <Speaker muted={muted} />
+        Sound
+        <span className="switch" aria-hidden />
+      </button>
+    );
+  }
   if (compact) {
     return (
       <button className="rail-item" aria-pressed={!muted} aria-label={muted ? 'Sound off' : 'Sound on'} onClick={toggle}>

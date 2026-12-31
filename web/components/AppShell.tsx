@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { streakNote } from '../lib/progress';
 import { useMe } from '../lib/useMe';
 import { useProgress } from '../lib/useProgress';
 import AccountMenu from './AccountMenu';
+import MoreSheet from './MoreSheet';
 import SoundToggle from './SoundToggle';
 import ThemeToggle from './ThemeToggle';
 import TrailLoading from './TrailLoading';
@@ -49,6 +50,15 @@ const icons = {
       <path fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10z" />
     </svg>
   ),
+  more: (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <g fill="currentColor">
+        <circle cx="5.5" cy="12" r="1.8" />
+        <circle cx="12" cy="12" r="1.8" />
+        <circle cx="18.5" cy="12" r="1.8" />
+      </g>
+    </svg>
+  ),
   flame: (
     <svg viewBox="0 0 24 24" aria-hidden>
       <path
@@ -71,7 +81,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // The rail page being opened: shown at once on the click, since the page itself can take a moment
   // to arrive (its code, and in development its compile). Cleared when it is there.
   const [going, setGoing] = useState<string | null>(null);
-  useEffect(() => setGoing(null), [path]);
+  // Phones only: the "More" sheet with settings and account, in place of the rail's lower half.
+  const [more, setMore] = useState(false);
+  const closeMore = useCallback(() => setMore(false), []);
+  useEffect(() => {
+    setGoing(null);
+    setMore(false);
+  }, [path]);
   const here = (href: string) => path === href || path.startsWith(`${href}/`);
 
   const item = (href: string, label: string, icon: React.ReactNode) => (
@@ -100,18 +116,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {item('/profile', 'Profile', icons.profile)}
         {me && !me.pro && item('/pricing', 'Pro', icons.pro)}
         <span className="rail-gap" />
-        <span
-          className={`rail-item rail-streak${streak ? ' hot' : ''}`}
-          title={streakNote(progress)}
+        {/* The rail's lower half; on phones it moves into the More sheet so the tab bar holds pages only. */}
+        <div className="rail-desk">
+          <span className={`rail-item rail-streak${streak ? ' hot' : ''}`} title={streakNote(progress)}>
+            {icons.flame}
+            <span>{streak}</span>
+          </span>
+          <ThemeToggle />
+          <SoundToggle compact />
+          <span className="rail-account">
+            <AccountMenu />
+          </span>
+        </div>
+        <button
+          className="rail-item rail-more"
+          aria-haspopup="dialog"
+          aria-expanded={more}
+          onClick={() => setMore(true)}
         >
-          {icons.flame}
-          <span>{streak}</span>
-        </span>
-        <ThemeToggle />
-        <SoundToggle compact />
-        <span className="rail-account">
-          <AccountMenu />
-        </span>
+          {icons.more}
+          <span>More</span>
+        </button>
       </nav>
       <main className="shell-main">
         {children}
@@ -131,6 +156,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </main>
+      {more && <MoreSheet onClose={closeMore} />}
     </div>
   );
 }
