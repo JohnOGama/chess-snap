@@ -3,7 +3,10 @@ pipeline {
     agent any
 
     tools {
-        nodejs("Node 22")
+        // Node 24+: the API tests use node --test-global-setup, and package.json "engines" and
+        // api/Dockerfile (node:24-alpine) both expect 24. The name must match a NodeJS
+        // installation in Manage Jenkins > Tools.
+        nodejs("Node 24")
     }
 
     environment {
